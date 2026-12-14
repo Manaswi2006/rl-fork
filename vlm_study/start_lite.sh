@@ -68,8 +68,46 @@ fi
 SERVER="$(find "$S/bin" -type f -name llama-server -print -quit)"
 test -n "$SERVER" && test -x "$SERVER"
 LIBPATH="$(find "$S/bin" "$S/libs" \( -type f -o -type l \) -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+# Try packaged binary first; if its Linux ABI is incompatible, build the
+# same pinned release with the host toolchain. No system library changes.
+if ! LD_LIBRARY_PATH="$LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$SERVER" --version; then
+    echo "Packaged llama-server incompatible; trying local CUDA source build."
+    NVCC="$(command -v nvcc || true)"
+    if [ -z "$NVCC" ]; then
+        for p in /usr/local/cuda-12.8/bin/nvcc /usr/local/cuda/bin/nvcc /usr/local/cuda-12.9/bin/nvcc /opt/cuda/bin/nvcc; do
+            if [ -x "$p" ]; then NVCC="$p"; break; fi
+        done
+    fi
+    if [ -z "$NVCC" ]; then
+        echo "CUDA compiler nvcc not found. Need installed CUDA 12.8+ toolkit (not merely PyTorch CUDA runtime). No system packages changed."
+        exit 1
+    fi
+    command -v cmake
+    command -v g++
+    "$NVCC" --version
+    "$NVCC" --list-gpu-code | grep -q sm_120 || { echo "CUDA compiler lacks Blackwell sm_120 support"; exit 1; }
+    SRC="$S/llama.cpp-$TAG"
+    BUILD="$SRC/build-local"
+    if [ ! -x "$BUILD/bin/llama-server" ]; then
+        disk_guard 5
+        if [ ! -d "$SRC/.git" ]; then
+            git clone --depth 1 --branch "$TAG" https://github.com/ggml-org/llama.cpp.git "$SRC"
+        fi
+        cmake -S "$SRC" -B "$BUILD" \
+          -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON \
+          -DCMAKE_CUDA_COMPILER="$NVCC" -DCMAKE_CUDA_ARCHITECTURES=120 \
+          -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+          -DLLAMA_BUILD_UI=OFF -DGGML_NATIVE=OFF
+        cmake --build "$BUILD" --target llama-server --parallel 4
+    fi
+    SERVER="$BUILD/bin/llama-server"
+    LIBPATH="$BUILD/bin:$(dirname "$(dirname "$(realpath "$NVCC")")")/lib64"
+    BUILD_KIND=local-cuda
+else
+    BUILD_KIND=prebuilt-cuda
+fi
 export LD_LIBRARY_PATH="$LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export VLM_SNAPSHOT_PATH="Qwen/Qwen3-VL-8B-Instruct-GGUF@$REV:Q8_0+F16vision:llama.cpp-$TAG"
+export VLM_SNAPSHOT_PATH="Qwen/Qwen3-VL-8B-Instruct-GGUF@$REV:Q8_0+F16vision:llama.cpp-$TAG:$BUILD_KIND"
 printf '%s\n' "$VLM_SNAPSHOT_PATH" > "$S/inference_identity.txt"
 "$SERVER" --version
 disk_guard
