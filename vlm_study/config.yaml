@@ -25,7 +25,7 @@ conv_n_channels: [16, 32, 64, 128]
 conv_strides: [3, 2, 2, 2]
 image_size: 300
 kl_weight: 5
-min_first_labels: 3
+min_first_labels: 1  # legacy config field; v3 uses upstream >0 rule
 frm_mode: static
 frm_candidates: 4
 frm_align_step: 25000

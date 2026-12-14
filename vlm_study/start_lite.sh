@@ -139,4 +139,8 @@ unset LD_LIBRARY_PATH
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$TRAIN_GPU" "$PY" -m vlm_study.gpu_probe
 "$PY" -m vlm_study.reference_check --output "$S/runs/reference_check"
 "$PY" -m vlm_study.queue --gpu "$TRAIN_GPU" --vlm-gpu "$VLM_GPU" --suite smoke --output "$S/runs"
+if [ "${SMOKE_ONLY:-0}" = 1 ]; then
+    echo "Original-prompt smoke suite finished. Full queue not started (SMOKE_ONLY=1)."
+    exit 0
+fi
 "$PY" -m vlm_study.queue --gpu "$TRAIN_GPU" --vlm-gpu "$VLM_GPU" --output "$S/runs" "$@"
