@@ -280,6 +280,9 @@ class Runner:
             else:
                 if self.method == "core":
                     raw_frm, components = self.FRM(next_obs.copy(), action.copy(), goal.copy())
+                    raw_frm = float(raw_frm)
+                    if not np.isfinite(raw_frm):
+                        raise ValueError('non-finite FRM')
                     r_frm = float(np.clip(raw_frm, -1, 1))
                     if not np.isfinite(r_frm):
                         raise ValueError('non-finite FRM')
@@ -329,6 +332,8 @@ class Runner:
         if self.use_rrm and self.labeled_feedback == 0:
             raise RuntimeError('No genuine preference labels retained')
         sr50, rr50 = self.final_eval()
+        self.eval_rows.append(dict(step=self.step,success_rate=sr50,true_return=rr50,
+                                   n_eval=cfg.num_final_eval_episodes,wall=time.time()-self.t_start))
         self._dump(final=dict(final_success_rate=sr50, final_true_return=rr50))
         return sr50
 

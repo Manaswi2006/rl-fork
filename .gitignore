@@ -1,0 +1,24 @@
+# Runtime artifacts and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+__pycache__/
+.pytest_cache/
+*.py[cod]
+venv/
+.venv*/
+cache/
+tmp/
+upstream/
+runs/
+*.pt
+*.pth
+*.safetensors
+*.zip
+*.log
+
+/vlm_runs/
+/experimentation/upstream/
+__pycache__/

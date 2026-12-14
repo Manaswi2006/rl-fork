@@ -64,12 +64,16 @@ def main():
     print(f"{len(jobs)} runs; {steps} steps each; training GPU {a.gpu}, VLM GPU {a.vlm_gpu}",flush=True)
     if a.dry_run: return
     root.mkdir(parents=True,exist_ok=True)
-    lock=(root.parent/"queue.lock").open("a")
+    lockdir=Path.home()/".cache/rl-fork/locks"
+    lockdir.mkdir(parents=True,exist_ok=True)
+    lock=(lockdir/f"train_gpu{a.gpu}.lock").open("a")
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     env=os.environ.copy()
     env.update(CUDA_DEVICE_ORDER="PCI_BUS_ID",CUDA_VISIBLE_DEVICES=str(a.gpu),MUJOCO_GL="egl",PYOPENGL_PLATFORM="egl",MUJOCO_EGL_DEVICE_ID=str(a.gpu if a.egl_device is None else a.egl_device),OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",TORCH_NUM_THREADS="1",PYTHONUNBUFFERED="1",MPLBACKEND="Agg")
     env.setdefault("VLM_URL","http://127.0.0.1:8000/v1")
     env.setdefault("VLM_MODEL","qwen3vl8b")
+    if not env.get("VLM_SNAPSHOT_PATH"):
+        raise RuntimeError("Use vlm_study/start.sh or set VLM_SNAPSHOT_PATH to the actual immutable model snapshot path.")
     with urlopen(env["VLM_URL"].rstrip("/")+"/models",timeout=60) as f:
         models=json.load(f)
     if env["VLM_MODEL"] not in [x["id"] for x in models["data"]]:
@@ -82,6 +86,10 @@ def main():
         m,t,s,z=job
         rd=root/f"{z}px"/m/f"{t}_s{s}"
         if done(rd,job,steps):
+            old=json.loads((rd/"launch.json").read_text())["manifest"]
+            for key in ("git_commit","upstream_commit","model_path"):
+                if old[key]!=manifest[key]:
+                    raise RuntimeError(f"Completed run provenance mismatch ({key}): {rd}; use a new output directory.")
             print("SKIP verified",rd,flush=True)
             continue
         # 300px replay: 54 GB, trajectory cache: 13.5 GB, preference images: 5.4 GB.

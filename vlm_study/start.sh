@@ -17,6 +17,7 @@ export HF_HOME="$VLM_STORAGE/hf"
 export TMPDIR="$VLM_STORAGE/tmp"
 export VLM_URL="http://127.0.0.1:$VLM_PORT/v1"
 export VLM_MODEL=qwen3vl8b
+export VLM_SNAPSHOT_PATH="$MODEL_PATH"
 free="$(nvidia-smi -i "$VLM_GPU" --query-gpu=memory.free --format=csv,noheader,nounits)"
 test "$free" -ge 27000 || { echo "Inference GPU not sufficiently free ($free MiB); choose another assigned GPU."; exit 1; }
 "$RL_PYTHON" - "$VLM_PORT" <<'PY'

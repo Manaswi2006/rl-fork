@@ -72,9 +72,10 @@ class Teacher:
             parts.append(text_part("End of Video clip "+name))
         parts.append(text_part(video_question_prompt))
         # No state, reward, success flag or oracle-based tie filter enters either request.
+        started=time.monotonic()
         raw1 = self.chat([{"role":"user","content":parts}])
         raw2 = self.chat([{"role":"system","content":get_label_system_prompt},{"role":"user","content":get_label_prompt.format(self.task,raw1)}],max_tokens=500)
-        record = dict(query=q,model=self.model,task=self.env_name,swapped=swapped,sampled_indices=idx.tolist(),analysis=raw1,response=raw2)
+        record = dict(query=q,model=self.model,task=self.env_name,swapped=swapped,sampled_indices=idx.tolist(),analysis=raw1,response=raw2,seconds=time.monotonic()-started)
         result = None
         try:
             answer = parse_answer(raw2)

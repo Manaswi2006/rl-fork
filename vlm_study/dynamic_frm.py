@@ -11,7 +11,7 @@ import numpy as np
 from .teacher import UP
 
 # Deliberately restricted numeric Python subset; not a general security sandbox.
-NP_FUNCS={"array","asarray","clip","tanh","exp","sqrt","square","abs","maximum","minimum","sum","mean","dot","cross","where","concatenate","stack","sign","log","log1p","sin","cos","arctan2","power","isfinite","float32","float64","zeros","ones","norm"}
+NP_FUNCS={"array","asarray","clip","tanh","exp","sqrt","square","abs","maximum","minimum","sum","mean","dot","cross","where","concatenate","stack","sign","log","log1p","sin","cos","arctan2","power","isfinite","float32","float64","norm"}
 BUILTINS={"float":float,"int":int,"max":max,"min":min,"abs":abs,"len":len,"sum":sum}
 ALLOWED=(ast.Module,ast.FunctionDef,ast.arguments,ast.arg,ast.Return,ast.Assign,ast.AnnAssign,ast.AugAssign,ast.If,ast.IfExp,ast.Expr,ast.Constant,ast.Name,ast.Load,ast.Store,ast.BinOp,ast.UnaryOp,ast.BoolOp,ast.Compare,ast.Call,ast.Attribute,ast.Subscript,ast.Slice,ast.Tuple,ast.List,ast.Dict,ast.keyword,ast.Add,ast.Sub,ast.Mult,ast.Div,ast.Pow,ast.Mod,ast.USub,ast.UAdd,ast.And,ast.Or,ast.Not,ast.Eq,ast.NotEq,ast.Lt,ast.LtE,ast.Gt,ast.GtE,ast.Import,ast.alias)
 def compile_candidate(raw):
@@ -60,8 +60,8 @@ def reward(fn,obs,act,goal):
     r=float(r)
     if not np.isfinite(r):
         raise ValueError("non-finite reward")
-    if not isinstance(components,dict):
-        raise ValueError("expected dict")
+    if not isinstance(components,dict) or any(not isinstance(k,str) or not np.isfinite(float(v)) for k,v in components.items()):
+        raise ValueError("expected finite scalar component dictionary")
     return float(np.clip(r,-1,1))
 
 class DynamicFRM:
