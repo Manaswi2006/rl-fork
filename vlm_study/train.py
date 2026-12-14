@@ -63,6 +63,8 @@ def goal_of(env):
 class Runner:
     def __init__(self, cfg, ext_factory=None):
         self.cfg = cfg
+        if os.environ.get("RL_CUDA_FRACTION"):
+            torch.cuda.set_per_process_memory_fraction(float(os.environ["RL_CUDA_FRACTION"]), 0)
         self.run_dir = Path(cfg.run_dir)
         self.run_dir.mkdir(parents=True, exist_ok=True)
         utils.set_seed_everywhere(cfg.seed)
@@ -372,7 +374,7 @@ class Runner:
                     rgb = rgb[100:400, 100:400, :]
                 imgs.append(cv2.resize(rgb, (S, S)))
             x = np.stack(imgs).transpose(0, 3, 1, 2).astype(np.float32) / 255.0
-            sc = np.concatenate([self.RRM.r_hat_batch(x[i:i + 250]).reshape(-1) for i in range(0, len(x), 250)])
+            sc = np.concatenate([self.RRM.r_hat_batch(x[i:i + 32]).reshape(-1) for i in range(0, len(x), 32)])
             cs = np.concatenate([[0.0], np.cumsum(sc)])
             win = (cs[20:] - cs[:-20]).max() if len(sc) >= 20 else float(sc.sum())
             rows.append(dict(success=succ, mean_R=float(sc.mean()), max_window_R=float(win)))

@@ -131,3 +131,41 @@ class RealRewardModel(rm.RewardModel):
         w=np.asarray(weights,dtype=np.float32).reshape(-1,2,self.size_segment)
         # First label field is unused by upstream uniform_sampling; sentinel, NOT oracle.
         return sa_t_1[k],sa_t_2[k],r_t_1[k],r_t_2[k],img_t_1[k],img_t_2[k],np.full_like(y,-1),y,w
+
+
+    def train_reward(self):
+        """Same 32-pair objective and Adam step; accumulate gradients in small chunks.
+        No change to preference labels, CE/KL weights or ensemble count."""
+        import torch
+        import torch.nn.functional as F
+        n=self.capacity if self.buffer_full else self.buffer_index
+        if not n:
+            raise RuntimeError("No real VLM labels")
+        order=[np.random.permutation(n) for _ in range(self.de)]
+        correct=np.zeros(self.de)
+        micro=int(os.environ.get("RRM_MICROBATCH","2"))
+        if not 1<=micro<=32:
+            raise ValueError("RRM_MICROBATCH must be 1..32")
+        for start in range(0,n,self.train_batch_size):
+            stop=min(n,start+self.train_batch_size)
+            logical=stop-start
+            self.opt.zero_grad()
+            for member in range(self.de):
+                for lo in range(start,stop,micro):
+                    ids=order[member][lo:min(lo+micro,stop)]
+                    y=torch.as_tensor(self.buffer_label[ids].reshape(-1),dtype=torch.long,device=rm.device)
+                    def predict(buf):
+                        x=buf[ids].transpose(0,1,4,2,3)
+                        x=x.reshape(-1,3,self.image_height,self.image_width).astype(np.float32)/255.0
+                        return self.r_hat_member(x,member).view(len(ids),self.size_segment)
+                    a,b=predict(self.buffer_seg1),predict(self.buffer_seg2)
+                    logits=torch.stack((a.sum(1),b.sum(1)),dim=1)
+                    loss=self.CEloss(logits,y)
+                    if self.kl_weight:
+                        p=torch.as_tensor(self.buffer_score_1[ids],dtype=torch.float32,device=rm.device).softmax(1)
+                        q=torch.as_tensor(self.buffer_score_2[ids],dtype=torch.float32,device=rm.device).softmax(1)
+                        loss=loss+self.kl_weight*(F.kl_div(a.log_softmax(1),p,reduction="batchmean")+F.kl_div(b.log_softmax(1),q,reduction="batchmean"))
+                    (loss*(len(ids)/logical)).backward()
+                    correct[member]+=(logits.argmax(1)==y).sum().item()
+            self.opt.step()
+        return correct/n

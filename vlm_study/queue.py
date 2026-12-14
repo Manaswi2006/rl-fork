@@ -54,7 +54,7 @@ def main():
         jobs=[(m,"button",0,300) for m in ("core_static","outcome_sparse","core_dynamic")]
     else:
         jobs=[]
-        for size in ([300,128] if a.suite=="all" else [300] if a.suite=="main" else [128]):
+        for size in ([128,300] if a.suite=="all" else [300] if a.suite=="main" else [128]):
             for t,s,m in itertools.product(a.tasks,a.seeds,a.methods):
                 if size==128 and m not in LEARNED: continue
                 jobs.append((m,t,s,size))
@@ -79,7 +79,9 @@ def main():
     if env["VLM_MODEL"] not in [x["id"] for x in models["data"]]:
         raise RuntimeError("expected Qwen server model is not available")
     subprocess.check_call([sys.executable,"-c","import torch; assert torch.cuda.is_available(); print(torch.__version__,torch.cuda.get_device_name(0)); torch.ones(1,device='cuda')"],env=env)
-    manifest={"suite":a.suite,"steps":steps,"jobs":jobs,"gpu":a.gpu,"vlm_gpu":a.vlm_gpu,"server_models":models,"git_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO,text=True).strip(),"upstream_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO/"experimentation/upstream/CoRe",text=True).strip(),"model_path":env.get("VLM_SNAPSHOT_PATH")}
+    env.setdefault("RL_CUDA_FRACTION","0.25")
+    env.setdefault("RRM_MICROBATCH","2")
+    manifest={"rrm_microbatch":env["RRM_MICROBATCH"],"rl_cuda_fraction":env["RL_CUDA_FRACTION"],"suite":a.suite,"steps":steps,"jobs":jobs,"gpu":a.gpu,"vlm_gpu":a.vlm_gpu,"server_models":models,"git_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO,text=True).strip(),"upstream_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO/"experimentation/upstream/CoRe",text=True).strip(),"model_path":env.get("VLM_SNAPSHOT_PATH")}
     stamp=time.strftime("%Y%m%d-%H%M%S")
     (root/f"queue_{stamp}.json").write_text(json.dumps(manifest,indent=2))
     for job in jobs:
@@ -87,14 +89,14 @@ def main():
         rd=root/f"{z}px"/m/f"{t}_s{s}"
         if done(rd,job,steps):
             old=json.loads((rd/"launch.json").read_text())["manifest"]
-            for key in ("git_commit","upstream_commit","model_path"):
+            for key in ("git_commit","upstream_commit","model_path","rrm_microbatch","rl_cuda_fraction"):
                 if old[key]!=manifest[key]:
                     raise RuntimeError(f"Completed run provenance mismatch ({key}): {rd}; use a new output directory.")
             print("SKIP verified",rd,flush=True)
             continue
         # 300px replay: 54 GB, trajectory cache: 13.5 GB, preference images: 5.4 GB.
         need=(18 if a.suite=="smoke" else (90 if z==300 else 25)) if m in LEARNED else 8
-        if ram_gib()<need or gpu_free(a.gpu)<(26 if m in LEARNED else 8):
+        if ram_gib()<need or gpu_free(a.gpu)<(10 if m in LEARNED else 8):
             raise RuntimeError(f"Resource gate: need {need} GiB available RAM and sufficient GPU memory; now RAM={ram_gib():.1f}, GPU={gpu_free(a.gpu):.1f}. No process was killed.")
         if shutil.disk_usage(root).free<5*2**30:
             raise RuntimeError("Less than 5 GiB free output storage")
@@ -115,6 +117,8 @@ def main():
                     time.sleep(15)
                     if ram_gib()<3:
                         raise RuntimeError("Available RAM below 3 GiB")
+                    if gpu_free(a.gpu)<1:
+                        raise RuntimeError("Shared GPU free VRAM below 1 GiB; stopping our process only")
             finally:
                 if proc.poll() is None:
                     os.killpg(proc.pid,signal.SIGTERM)
