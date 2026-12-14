@@ -53,7 +53,7 @@ def main():
     a=p.parse_args()
     if a.gpu==a.vlm_gpu or a.steps<=20000 or len(set(a.seeds))!=len(a.seeds) or min(a.seeds)<0:
         p.error("separate GPUs, steps >20k, unique nonnegative seeds required")
-    steps=30000 if a.suite=="smoke" else a.steps
+    steps=26000 if a.suite=="smoke" else a.steps
     if a.suite=="smoke":
         jobs=[(m,"button",0,300) for m in ("core_static","outcome_sparse","core_dynamic")]
     else:
@@ -111,7 +111,7 @@ def main():
         method,ext,frm=METHODS[m]
         overrides=dict(method=method,ext_name=ext,frm_mode=frm,env=TASKS[t],seed=s,image_size=z,run_dir=str(rd),run_id=f"{m}_{t}_s{s}_{z}",num_train_steps=steps)
         if a.suite=="smoke":
-            overrides.update(max_feedback=60,eval_frequency=10000,num_eval_episodes=2,num_final_eval_episodes=2,diag_episodes=0,frm_align_max_steps=25000)
+            overrides.update(max_feedback=40,eval_frequency=10000,num_eval_episodes=2,num_final_eval_episodes=2,diag_episodes=0,frm_align_max_steps=25000)
         cmd=[sys.executable,"-u","-m","vlm_study.train",*[f"{k}={v}" for k,v in overrides.items()]]
         (rd/"launch.json").write_text(json.dumps({"command":cmd,"manifest":manifest},indent=2))
         print("START",rd,flush=True)
