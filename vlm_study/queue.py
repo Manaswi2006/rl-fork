@@ -84,6 +84,7 @@ def main():
     manifest={"rrm_microbatch":env["RRM_MICROBATCH"],"rl_cuda_fraction":env["RL_CUDA_FRACTION"],"suite":a.suite,"steps":steps,"jobs":jobs,"gpu":a.gpu,"vlm_gpu":a.vlm_gpu,"server_models":models,"git_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO,text=True).strip(),"upstream_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=REPO/"experimentation/upstream/CoRe",text=True).strip(),"model_path":env.get("VLM_SNAPSHOT_PATH")}
     stamp=time.strftime("%Y%m%d-%H%M%S")
     (root/f"queue_{stamp}.json").write_text(json.dumps(manifest,indent=2))
+    min_disk=float(env.get("MIN_FREE_DISK_GIB","5"))
     for job in jobs:
         m,t,s,z=job
         rd=root/f"{z}px"/m/f"{t}_s{s}"
@@ -98,8 +99,8 @@ def main():
         need=(18 if a.suite=="smoke" else (90 if z==300 else 25)) if m in LEARNED else 8
         if ram_gib()<need or gpu_free(a.gpu)<(10 if m in LEARNED else 8):
             raise RuntimeError(f"Resource gate: need {need} GiB available RAM and sufficient GPU memory; now RAM={ram_gib():.1f}, GPU={gpu_free(a.gpu):.1f}. No process was killed.")
-        if shutil.disk_usage(root).free<5*2**30:
-            raise RuntimeError("Less than 5 GiB free output storage")
+        if shutil.disk_usage(root).free<min_disk*2**30:
+            raise RuntimeError(f"Disk safety floor: less than {min_disk:g} GiB free")
         if rd.exists():
             rd.rename(rd.with_name(rd.name+".failed."+time.strftime("%Y%m%d-%H%M%S")))
         rd.mkdir(parents=True)
@@ -115,6 +116,8 @@ def main():
             try:
                 while proc.poll() is None:
                     time.sleep(15)
+                    if shutil.disk_usage(root).free<min_disk*2**30:
+                        raise RuntimeError(f"Disk safety floor: less than {min_disk:g} GiB free; stopping our run only")
                     if ram_gib()<3:
                         raise RuntimeError("Available RAM below 3 GiB")
                     if gpu_free(a.gpu)<1:
