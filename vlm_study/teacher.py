@@ -24,6 +24,24 @@ def image_part(array):
 def text_part(t):
     return {"type":"text","text":t}
 
+# Fixed across all learned-reward arms and resolutions. Only visual evidence.
+# Do not force a preference where the evidence is indistinguishable.
+PROGRESS_RULES = """Assess task-relevant partial progress, not just visible completion.
+When neither clip completes the task, inspect the robot end-effector, relevant
+object and goal in each frame. Visible approach, appropriate alignment, grasp,
+or contact that enables the specified task can count as preparatory progress.
+For button pressing inspect whether the gripper is approaching/aligned above
+the button; for hammering inspect approach, grasp and hammer/nail alignment;
+for dial turning inspect approach, contact and rotation; for peg insertion
+inspect approach, grasp, alignment and insertion. Actual goal-object progress
+takes priority over preparation. Do not reward unrelated movement, camera
+position, or arbitrary arm motion. Use intermediate scores for observable
+preparation, even if the goal object has not moved. Give -1 if the clips
+really are equally progressed or there is insufficient visual evidence.
+Do not guess or invent movement. The final comparison is still based on
+task-relevant progress toward completion."""
+PROMPT_PROTOCOL = "visual-progress-v2"
+
 def parse_answer(raw):
     m = re.search(r"(?im)^#decision#:\s*(A|B|-1)\s*$", raw)
     if not m:
@@ -70,12 +88,13 @@ class Teacher:
             for i,frame in enumerate(clip):
                 parts.extend([text_part(f"Frame {i+1} of Video clip {name}"),image_part(frame)])
             parts.append(text_part("End of Video clip "+name))
+        parts.append(text_part(PROGRESS_RULES))
         parts.append(text_part(video_question_prompt))
         # No state, reward, success flag or oracle-based tie filter enters either request.
         started=time.monotonic()
         raw1 = self.chat([{"role":"user","content":parts}])
-        raw2 = self.chat([{"role":"system","content":get_label_system_prompt},{"role":"user","content":get_label_prompt.format(self.task,raw1)}],max_tokens=500)
-        record = dict(query=q,model=self.model,task=self.env_name,swapped=swapped,sampled_indices=idx.tolist(),analysis=raw1,response=raw2,seconds=time.monotonic()-started)
+        raw2 = self.chat([{"role":"system","content":get_label_system_prompt},{"role":"user","content":get_label_prompt.format(self.task,raw1)+"\n"+PROGRESS_RULES+"\nReturn the exact decision and score format above."}],max_tokens=500)
+        record = dict(query=q,protocol=PROMPT_PROTOCOL,model=self.model,task=self.env_name,swapped=swapped,sampled_indices=idx.tolist(),analysis=raw1,response=raw2,seconds=time.monotonic()-started)
         result = None
         try:
             answer = parse_answer(raw2)

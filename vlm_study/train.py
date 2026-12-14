@@ -114,6 +114,7 @@ class Runner:
         self.step = 0
         self.total_feedback = 0
         self.labeled_feedback = 0
+        self.rrm_start_step = None
         self.train_rows, self.eval_rows = [], []
         self.n_success_train = 0
         self.first_success_episode = None
@@ -152,10 +153,9 @@ class Runner:
         self.RRM.uniform_sampling()
         self.total_feedback += self.RRM.mb_size
         self.labeled_feedback = self.RRM.n_labels_kept
-        if self.total_feedback == self.RRM.mb_size and self.labeled_feedback < self.cfg.min_first_labels:
-            raise RuntimeError(f"Only {self.labeled_feedback} valid first-batch Qwen labels; no oracle fallback. Inspect vlm_audit.")
+        print(f"Qwen feedback step={self.step}: queries={self.total_feedback}, accepted={self.labeled_feedback}, rejected={self.RRM.n_invalid}", flush=True)
         acc = 0.0
-        if self.RRM.buffer_index > 0 or self.RRM.buffer_full:
+        if self.labeled_feedback >= self.cfg.min_first_labels:
             for _ in range(self.cfg.RRM_update):
                 self.RRM.train()
                 acc = float(np.mean(self.RRM.train_reward()))
@@ -229,30 +229,35 @@ class Runner:
                 with utils.eval_mode(self.agent):
                     action = self.agent.act(obs, sample=True)
 
-            # ---- RRM / reward-model schedule (as upstream) ----------------
-            if self.use_rrm and self.step == pre_end:
-                self.alpha = 1.0 if self.rrm_alone else cfg.reward_alpha
-                self.replay.reward_alpha = self.alpha
+            # Query at the original cadence. If Qwen abstains on early clips,
+            # keep collecting experience, without mixing an untrained RRM.
+            if self.use_rrm and self.step >= pre_end and self.total_feedback < cfg.max_feedback and (self.step-pre_end) % cfg.num_interact == 0:
+                self.RRM.set_batch(min(cfg.RRM_batch, cfg.max_feedback-self.total_feedback))
                 rrm_acc = self.learn_rrm()
-                self.relabel_rrm()
-                if self.ext is not None:
-                    self.relabel_ext()
-                self.agent.reset_critic()
-                self.agent.update_after_reset(self.replay, _NullLogger(), self.step,
-                                              gradient_update=cfg.reset_update, policy_update=True)
-                interact_count = 0
-            elif self.use_rrm and self.step > pre_end and self.total_feedback < cfg.max_feedback \
-                    and interact_count == cfg.num_interact:
-                if self.RRM.mb_size + self.total_feedback > cfg.max_feedback:
-                    self.RRM.set_batch(cfg.max_feedback - self.total_feedback)
-                if self.rlf is not None:
-                    self.rlf.repair(self.step)
-                rrm_acc = self.learn_rrm()
-                self.relabel_rrm()
-                interact_count = 0
+                if self.labeled_feedback >= cfg.min_first_labels:
+                    first = self.rrm_start_step is None
+                    if first:
+                        self.rrm_start_step = self.step
+                        self.alpha = 1.0 if self.rrm_alone else cfg.reward_alpha
+                        self.replay.reward_alpha = self.alpha
+                        print(f"RRM activated at step {self.step} with {self.labeled_feedback} real Qwen labels", flush=True)
+                    self.relabel_rrm()
+                    if self.ext is not None:
+                        self.relabel_ext()
+                    if first:
+                        self.agent.reset_critic()
+                        self.agent.update_after_reset(self.replay, _NullLogger(), self.step,
+                                                      gradient_update=cfg.reset_update, policy_update=True)
+                else:
+                    print("RRM not activated: insufficient decisive visual labels; continuing structural-only until next query", flush=True)
+                    if self.total_feedback >= cfg.max_feedback:
+                        raise RuntimeError("Qwen preference budget exhausted before RRM activation; no oracle fallback")
 
             if self.dynamic and self.step % cfg.frm_align_step == 0 and pre_end < self.step <= cfg.frm_align_max_steps:
-                self.dynamic.update()
+                if self.rrm_start_step is not None:
+                    self.dynamic.update()
+                else:
+                    print(f"FRM refinement skipped at step {self.step}: no trained RRM yet", flush=True)
 
             # ---- structural-reward module update --------------------------
             if self.ext is not None and self.step >= cfg.num_seed_steps and self.ext.maybe_update(self.step):
@@ -296,7 +301,7 @@ class Runner:
                         r_frm = float(self.ext.step_reward(success, next_obs))
                     else:
                         r_frm = float(np.clip(self.ext.reward_batch(obs[None], action[None], next_obs[None])[0], -1, 1))
-                if self.step >= pre_end:
+                if self.rrm_start_step is not None:
                     im = img.transpose(2, 0, 1).astype(np.float32)[None] / 255.0
                     self.RRM.eval()
                     r_rrm = float(self.RRM.r_hat(im))
@@ -331,8 +336,10 @@ class Runner:
             self.step += 1
             interact_count += 1
 
-        if self.use_rrm and self.labeled_feedback == 0:
-            raise RuntimeError('No genuine preference labels retained')
+        if self.use_rrm and self.rrm_start_step is None:
+            raise RuntimeError('No trained RRM: insufficient genuine preference labels retained')
+        if self.dynamic and self.dynamic.attempts == 0:
+            raise RuntimeError('Dynamic arm never attempted FRM refinement; not a valid dynamic run')
         sr50, rr50 = self.final_eval()
         self.eval_rows.append(dict(step=self.step,success_rate=sr50,true_return=rr50,
                                    n_eval=cfg.num_final_eval_episodes,wall=time.time()-self.t_start))
@@ -406,6 +413,7 @@ class Runner:
                        teacher_queries=(self.RRM.n_queries if self.RRM else 0),
                        labels_kept=(self.RRM.n_labels_kept if self.RRM else 0),
                        teacher="Qwen3-VL" if self.RRM else "none", vlm_model=self.RRM.client.model if self.RRM else None,
+                       rrm_activation_step=self.rrm_start_step,
                        invalid_labels=self.RRM.n_invalid if self.RRM else 0, frm_mode=self.cfg.frm_mode, image_size=self.S,
                        frm_updates_attempted=self.dynamic.attempts if self.dynamic else 0, frm_updates_accepted=self.dynamic.accepted if self.dynamic else 0,
                        ext_stats=(self.ext.stats() if self.ext else (self.rlf.stats() if self.rlf else None)), ext_relabel_seconds=self.ext_relabel_time, rrm_diag=getattr(self, "rrm_diag", None), **final)

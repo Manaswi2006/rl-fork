@@ -32,6 +32,10 @@ def done(path,job,steps):
         raise RuntimeError(f"mismatched DONE marker: {path}")
     if method in LEARNED and (r["teacher"]!="Qwen3-VL" or r["labels_kept"]<=0):
         raise RuntimeError(f"not a real-VLM run: {path}")
+    if method in LEARNED and r.get("rrm_activation_step") is None:
+        raise RuntimeError(f"RRM never activated: {path}")
+    if method=="core_dynamic" and r.get("frm_updates_attempted",0)<1:
+        raise RuntimeError(f"Dynamic FRM never attempted: {path}")
     return True
 
 def main():
@@ -49,7 +53,7 @@ def main():
     a=p.parse_args()
     if a.gpu==a.vlm_gpu or a.steps<=20000 or len(set(a.seeds))!=len(a.seeds) or min(a.seeds)<0:
         p.error("separate GPUs, steps >20k, unique nonnegative seeds required")
-    steps=3000 if a.suite=="smoke" else a.steps
+    steps=6000 if a.suite=="smoke" else a.steps
     if a.suite=="smoke":
         jobs=[(m,"button",0,300) for m in ("core_static","outcome_sparse","core_dynamic")]
     else:
@@ -107,7 +111,7 @@ def main():
         method,ext,frm=METHODS[m]
         overrides=dict(method=method,ext_name=ext,frm_mode=frm,env=TASKS[t],seed=s,image_size=z,run_dir=str(rd),run_id=f"{m}_{t}_s{s}_{z}",num_train_steps=steps)
         if a.suite=="smoke":
-            overrides.update(num_seed_steps=500,num_pre_steps=1000,num_interact=500,replay_buffer_capacity=4000,max_feedback=20,RRM_batch=5,min_first_labels=1,eval_frequency=1500,num_eval_episodes=2,num_final_eval_episodes=2,diag_episodes=0,frm_align_step=2000,frm_align_max_steps=2000,frm_candidates=1)
+            overrides.update(num_seed_steps=500,num_pre_steps=1000,num_interact=500,replay_buffer_capacity=6000,max_feedback=90,RRM_batch=10,min_first_labels=1,eval_frequency=1500,num_eval_episodes=2,num_final_eval_episodes=2,diag_episodes=0,frm_align_step=2000,frm_align_max_steps=4000,frm_candidates=1)
         cmd=[sys.executable,"-u","-m","vlm_study.train",*[f"{k}={v}" for k,v in overrides.items()]]
         (rd/"launch.json").write_text(json.dumps({"command":cmd,"manifest":manifest},indent=2))
         print("START",rd,flush=True)
