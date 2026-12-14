@@ -20,6 +20,8 @@ export VLM_MODEL=qwen3vl8b
 export VLM_SNAPSHOT_PATH="$MODEL_PATH"
 free="$(nvidia-smi -i "$VLM_GPU" --query-gpu=memory.free --format=csv,noheader,nounits)"
 test "$free" -ge 27000 || { echo "Inference GPU not sufficiently free ($free MiB); choose another assigned GPU."; exit 1; }
+train_free="$(nvidia-smi -i "$TRAIN_GPU" --query-gpu=memory.free --format=csv,noheader,nounits)"
+test "$train_free" -ge 27000 || { echo "Training GPU not sufficiently free ($train_free MiB); no jobs were killed."; exit 1; }
 "$RL_PYTHON" - "$VLM_PORT" <<'PY'
 import socket,sys
 s=socket.socket()
