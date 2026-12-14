@@ -42,5 +42,6 @@ for i in $(seq 1 240); do
 done
 curl -fsS --max-time 5 "$VLM_URL/models" >/dev/null
 echo "Qwen ready; log $LOG"
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$TRAIN_GPU" "$RL_PYTHON" -m vlm_study.gpu_probe
 "$RL_PYTHON" -m vlm_study.queue --gpu "$TRAIN_GPU" --vlm-gpu "$VLM_GPU" --suite smoke
 "$RL_PYTHON" -m vlm_study.queue --gpu "$TRAIN_GPU" --vlm-gpu "$VLM_GPU" "$@"
