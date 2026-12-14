@@ -1,0 +1,256 @@
+\section{Our results}
+\label{sec:results}
+
+All numbers below come from each run's own logs (\texttt{eval.jsonl}, \texttt{episodes.jsonl},
+\texttt{events.jsonl}) and from our new-layout test (\texttt{coach\_rl/results/core\_layouts.json}). Values in
+brackets are seeds 0, 1, 2.
+
+\subsection{E1: success on CoRe's fixed layout (the paper's setting)}
+\label{sec:res-main}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Measure & Soccer & Sweep Into & Drawer & Button & Dial & Hammer & Peg & \textbf{Avg} \\
+\midrule
+CoRe, paper (Table 1) & 100 & 97.3 & 100 & 100 & 98.0 & 98.0 & 100 & \textbf{99.0} \\
+\midrule
+Ours: final test & \textbf{100} & \textbf{67} & \textbf{100} & \textbf{67} & \textbf{100} & \textbf{67} & \textbf{67} & \textbf{81} \\
+ & (100,100,100) & (100,0,100) & (100,100,100) & (0,100,100) & (100,100,100) & (0,100,100) & (100,100,0) & \\
+Ours: mean of last 5 tests & 100 & 67 & 100 & 93 & 100 & 73 & 47 & 83 \\
+ & (100,100,100) & (100,0,100) & (100,100,100) & (80,100,100) & (100,100,100) & (20,100,100) & (40,100,0) & \\
+Ours: last 50 training episodes & 100 & 60 & 100 & 97 & 100 & 69 & 60 & 84 \\
+ & (100,100,100) & (92,0,88) & (100,100,100) & (90,100,100) & (100,100,100) & (6,100,100) & (80,100,0) & \\
+\bottomrule
+\end{tabular}}
+\caption{Success rate (\%) on the fixed layout. Final test = the evaluation at 500k steps (Peg seed 0: 490k, the
+Kaggle run). The paper's averages are over its 3 seeds.}
+\label{tab:res-main}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/paper_vs_ours.pdf}
+\caption{The paper's Table 1 against our three measures, per task.}
+\label{fig:paper-vs-ours}
+\end{figure}
+
+\paragraph{What the table says.}
+\begin{itemize}
+  \item \textbf{17 of 21 runs solved their task} (mean of last 5 tests $\geq 80\%$).
+  \item \textbf{Three tasks match the paper exactly}: Soccer, Drawer Open and Dial Turn are 100\% on every seed by
+  every measure.
+  \item \textbf{Four tasks lose one seed each}: Sweep Into seed 1, Hammer seed 0 and Peg Insert seed 2 never learned
+  the task reliably; Button Press seed 0 passed every test from 460k to 490k and then failed only the final one at
+  500k.
+  \item \textbf{Peg Insert seed 0} (the Kaggle run) swung between success and failure at the end: its last ten tests
+  (400k--490k) were 100, 20, 70, 100, 100, 0, 0, 0, 100, 100\%. Its final test happens to be 100\%, but its last-5 mean
+  is only 40\%, so we count it as not solved.
+  \item The average is \textbf{81\%} on the paper's measure (final test), 83\% on the last 5 tests, 84\% on the last
+  50 training episodes, against the paper's 99\%.
+\end{itemize}
+
+\subsection{E1: learning curves and per-run details}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/learning_curves.pdf}
+\caption{Test success (10 episodes, every 10k steps) for all 21 runs. Thin lines: seeds 0, 1, 2; thick line: their mean.
+The dotted vertical line at 20k is where the VLM labels start. Peg Insert seed 0 is the Kaggle run (Qwen3-VL-4B,
+ends at 490k).}
+\label{fig:curves}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Run & Hours & Peak RAM & 1st training & 1st test & Final & Last-5 & Last-50 & Refinements \\
+ & & (GB) & success (step) & $\geq 80\%$ (step) & test & mean & train eps & ran / kept / failed \\
+\midrule
+Soccer 0 & 19.7 & 25.0 & 1{,}000 & 10k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Soccer 1 & 19.7 & 24.4 & 500 & 10k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Soccer 2 & 19.6 & 24.6 & 2{,}000 & 10k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Sweep 0 & 19.3 & 19.7 & 4{,}500 & 20k & 100 & 100 & 92 & 0 / 0 / 4 \\
+Sweep 1 & 19.1 & 18.2 & 26{,}500 & 40k & 0 & 0 & 0 & 0 / 0 / 4 \\
+Sweep 2 & 19.5 & 18.4 & 15{,}500 & 40k & 100 & 100 & 88 & 0 / 0 / 4 \\
+Drawer 0 & 19.2 & 8.1 & 16{,}500 & 20k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Drawer 1 & 19.0 & 7.4 & 14{,}000 & 20k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Drawer 2 & 19.2 & 7.5 & 5{,}500 & 20k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Button 0 & 15.1 & 4.9 & 23{,}500 & 60k & 0 & 80 & 90 & 1 / 0 / 3 \\
+Button 1 & 14.4 & 4.8 & 15{,}500 & 50k & 100 & 100 & 100 & 2 / 2 / 2 \\
+Button 2 & 15.1 & 4.8 & 18{,}500 & 50k & 100 & 100 & 100 & 2 / 1 / 2 \\
+Dial 0 & 18.5 & 17.4 & 4{,}500 & 70k & 100 & 100 & 100 & 1 / 1 / 3 \\
+Dial 1 & 18.7 & 16.9 & 8{,}500 & 70k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Dial 2 & 19.0 & 16.8 & 11{,}000 & 50k & 100 & 100 & 100 & 0 / 0 / 4 \\
+Hammer 0 & 17.3 & 18.6 & 39{,}500 & 260k & 0 & 20 & 6 & 1 / 1 / 3 \\
+Hammer 1 & 16.8 & 19.3 & 12{,}500 & 20k & 100 & 100 & 100 & 1 / 0 / 3 \\
+Hammer 2 & 16.8 & 17.8 & 33{,}500 & 50k & 100 & 100 & 100 & 2 / 2 / 2 \\
+Peg 0 (Kaggle) & 11.1 & 1.5 & 209{,}000 & 240k & 100 & 40 & 80 & 4 / 3 / 0 \\
+Peg 1 & 16.3 & 17.9 & 241{,}500 & 290k & 100 & 100 & 100 & 1 / 0 / 3 \\
+Peg 2 & 16.3 & 17.8 & 156{,}500 & never & 0 & 0 & 0 & 1 / 0 / 3 \\
+\bottomrule
+\end{tabular}
+\caption{Every run. ``1st training success'' is the step of the first training episode that succeeded; ``1st test
+$\geq 80\%$'' the first evaluation at or above 80\%. Refinements: LLM call succeeded / new code accepted / call failed
+(of 4 planned). Peak RAM depends on how frames were stored (the Kaggle run kept them on disk).}
+\label{tab:per-run}
+\end{table}
+
+\paragraph{What the curves show.}
+\begin{itemize}
+  \item \textbf{Easy tasks are solved before the VLM even starts.} Soccer reaches 80\% at the first test (10k steps)
+  and Drawer Open by 20k, i.e.\ with the initial reward code alone. Sweep Into and Button Press follow by 40--60k.
+  \item \textbf{Hard tasks are slow.} Peg Insert has no successful training episode at all before 156k--242k steps,
+  long after the last VLM label (116k). Hammer seed 0 took until 260k to pass 80\% once, then fell back.
+  \item \textbf{Failures look like ``never found it'' or ``found it and lost it''.} Peg 2 never reaches 80\%;
+  Sweep 1 (at 40k), Button 0, Hammer 0 and Peg 0 reach it and later drop.
+\end{itemize}
+
+\subsection{E1 compared with the paper's own ablation}
+
+Our runs on Soccer, Sweep Into, Drawer Open and Dial Turn almost never got a refinement (11 of 12 kept the initial
+code all run), so a useful second reference is the paper's FRM$^0$ row (the initial code \emph{alone}, no refinement,
+no residual reward):
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+ & Soccer & Sweep Into & Drawer Open & Dial Turn \\
+\midrule
+Paper FRM$^0$ (initial code alone) & 100 & 36.0 & 100 & 34.7 \\
+Paper RRM alone & 100 & 94.0 & 88.7 & 36.0 \\
+Paper CoRe & 100 & 97.3 & 100 & 98.0 \\
+\textbf{Ours} (initial code, mostly unrefined, + RRM) & \textbf{100} & \textbf{67} & \textbf{100} & \textbf{100} \\
+\bottomrule
+\end{tabular}
+\caption{Our four ``unrefined'' tasks against the paper's single-module ablations.}
+\label{tab:res-frm0}
+\end{table}
+
+On Sweep Into (67 vs 36) and Dial Turn (100 vs 34.7) our runs beat the paper's ``initial code alone'', so the
+residual reward (or our initial code, see Section~\ref{sec:disc-dial}) was doing useful work even without refinement.
+We also compare with the paper's Qwen3-VL-8B run (Table~\ref{tab:paper-appendix}): the paper got 84.0\% (Sweep Into)
+and 88.7\% (Hammer) with Qwen; we got 67\% on both.
+
+\subsection{E2: how good were Qwen's labels?}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Task & Labels kept, of 500 & Agreement with the simulator & Task agreement \\
+ & (seeds 0 / 1 / 2) & (seeds 0 / 1 / 2) & (label-weighted) \\
+\midrule
+Drawer Open & 264 / 247 / 234 & 86\% / 88\% / 86\% & 87\% \\
+Button Press & 194 / 157 / 175 & 80\% / 90\% / 77\% & 82\% \\
+Soccer & 298 / 245 / 289 & 79\% / 72\% / 74\% & 75\% \\
+Sweep Into & 297 / 140 / 159 & 61\% / 73\% / 68\% & 65\% \\
+Hammer & 231 / 280 / 230 & 65\% / 59\% / 68\% & 64\% \\
+Peg Insert & 303 / 267 / 262 & 52\% / 63\% / 50\% & 55\% (server only: 56\%) \\
+Dial Turn & 215 / 161 / 195 & 49\% / 47\% / 43\% & 46\% \\
+\midrule
+All 21 runs & 4{,}843 of 10{,}500 (46\%) & & 67.9\% \\
+\bottomrule
+\end{tabular}}
+\caption{Labels kept and their agreement with the simulator's own preference (Section~\ref{sec:metrics}). Peg seed 0
+used Qwen3-VL-4B.}
+\label{tab:res-labels}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/agreement_vs_success.pdf}
+\caption{Label agreement (x) against final success (y), one point per task. Good labels do not guarantee success, and
+bad labels do not guarantee failure.}
+\label{fig:agreement}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{More than half of all queries were dropped} as ``can't tell'': only 140--303 of 500 labels per run were
+  used. Early in training most clips show no progress at all, so ``can't tell'' is often the correct answer.
+  \item \textbf{Agreement ranges from 46\% to 87\%} by task. Dial Turn's 46\% is no better than a coin flip.
+  \item \textbf{Agreement does not predict success on its own} (Figure~\ref{fig:agreement}). Dial Turn had the worst
+  labels and still reached 100\% on every seed; Hammer and Peg (55--64\%) are where seeds failed, but Sweep Into and
+  Button Press, with better labels, also lost a seed.
+\end{itemize}
+
+\subsection{E3: how many reward-code refinements actually ran?}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Task (seeds 0 / 1 / 2) & Ran (of 4) & Of which accepted & Failed (quota) \\
+\midrule
+Button Press & 1 / 2 / 2 & 0 / 2 / 1 & 3 / 2 / 2 \\
+Hammer & 1 / 1 / 2 & 1 / 0 / 2 & 3 / 3 / 2 \\
+Peg Insert (seed 0 = Kaggle) & 4 / 1 / 1 & 3 / 0 / 0 & 0 / 3 / 3 \\
+Soccer & 0 / 0 / 0 & -- & 4 / 4 / 4 \\
+Sweep Into & 0 / 0 / 0 & -- & 4 / 4 / 4 \\
+Drawer Open & 0 / 0 / 0 & -- & 4 / 4 / 4 \\
+Dial Turn & 1 / 0 / 0 & 1 / -- / -- & 3 / 4 / 4 \\
+\bottomrule
+\end{tabular}
+\caption{FRM alignments per run. On the server, 68 of 80 failed, every one with HTTP 429 (``daily quota used up'');
+every server alignment at 75k and 100k failed. Only the Kaggle Peg run got all 4.}
+\label{tab:res-refine}
+\end{table}
+
+So in practice our runs tested ``CoRe with \emph{at most} one or two alignments'', not the paper's four. The paper's
+own ablation shows what four alignments are worth on the hard tasks: FRM alone goes from 17.3 to 59.3 (Button),
+34.4 to 54.0 (Hammer) and 50.0 to 88.0 (Peg).
+
+\subsection{E4: what happens when the objects move}
+\label{sec:res-layouts}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Task & Fixed layout (5 episodes) & 100 new layouts & Change \\
+ & seeds 0 / 1 / 2 \;$\to$\; mean & seeds 0 / 1 / 2 \;$\to$\; mean & \\
+\midrule
+Soccer & 100 / 100 / 100 $\to$ 100 & 15 / 11 / 23 $\to$ \textbf{16} & $-84$ \\
+Sweep Into & 100 / 0 / 100 $\to$ 67 & 35 / 6 / 15 $\to$ \textbf{19} & $-48$ \\
+Drawer Open & 100 / 100 / 100 $\to$ 100 & 83 / 98 / 89 $\to$ \textbf{90} & $-10$ \\
+Button Press & 0 / 100 / 100 $\to$ 67 & 0 / 50 / 57 $\to$ \textbf{36} & $-31$ \\
+Dial Turn & 100 / 100 / 100 $\to$ 100 & 53 / 29 / 29 $\to$ \textbf{37} & $-63$ \\
+Hammer & 0 / 100 / 100 $\to$ 67 & 18 / 62 / 83 $\to$ \textbf{54} & $-13$ \\
+Peg Insert & 100 / 100 / 0 $\to$ 67 & 2 / 10 / 0 $\to$ \textbf{4} & $-63$ \\
+\midrule
+Average & 81 & \textbf{37} & $-44$ \\
+\bottomrule
+\end{tabular}
+\caption{The same 21 final robots on the fixed layout and on 100 new random layouts (the same 100 for every robot).}
+\label{tab:res-layouts}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/layouts.pdf}
+\caption{Success on the layout the robot was trained on versus 100 new layouts.}
+\label{fig:layouts}
+\end{figure}
+
+Success drops from 81\% to 37\% on average. Six of seven tasks fall to 4--54\%; only Drawer Open holds (90\%). Two
+details are worth noticing: Hammer seed 0, which failed on the fixed layout, succeeds on 18 of the new layouts; and
+Peg seed 1, perfect on the fixed layout, succeeds on only 10 of 100. The robots have learned \emph{one motion for one
+scene}, not the task (Section~\ref{sec:disc-layouts}).
+
+\subsection{Answers to the four questions}
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+  \item \textbf{Does CoRe reach the paper's numbers?} Partly: 81\% against 99\%. When a run works it matches the
+  paper (100\%); the gap is 4 failed seeds out of 21, on the four harder tasks.
+  \item \textbf{How good are open-VLM labels?} Mixed: 46--87\% agreement, and more than half the queries end in
+  ``can't tell''.
+  \item \textbf{Does refinement run?} Mostly not: 12 of 80 on the server, because of the free LLM quota.
+  \item \textbf{Do the robots generalise to new layouts?} No: 37\% on average, 4--54\% on six of seven tasks.
+\end{enumerate}

@@ -1,0 +1,6 @@
+runs/stage0/env_dense/button_s3 env=metaworld_button-press-topdown-v2 seed=3 method=env_dense
+runs/stage0/env_dense/button_s4 env=metaworld_button-press-topdown-v2 seed=4 method=env_dense
+runs/stage0/env_dense/button_s5 env=metaworld_button-press-topdown-v2 seed=5 method=env_dense
+runs/stage0/env_sparse/button_s3 env=metaworld_button-press-topdown-v2 seed=3 method=env_sparse
+runs/stage0/env_sparse/button_s4 env=metaworld_button-press-topdown-v2 seed=4 method=env_sparse
+runs/stage0/env_sparse/button_s5 env=metaworld_button-press-topdown-v2 seed=5 method=env_sparse

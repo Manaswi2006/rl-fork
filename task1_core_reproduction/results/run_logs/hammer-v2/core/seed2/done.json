@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "hammer-v2",
+  "seed": 2,
+  "steps": 500001,
+  "complete": true,
+  "hours": 16.7519046359592,
+  "first_success_step": 33500,
+  "svm_on_step": null,
+  "labeled_feedback": 230,
+  "peak_rss_gb": 17.785612,
+  "frm_refine_failures": 2,
+  "stop_reason": null
+}

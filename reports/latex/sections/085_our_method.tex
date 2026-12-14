@@ -1,0 +1,210 @@
+\section{Our proposed solution: planning + RL}
+\label{sec:ours}
+
+Task 1 found one clear weakness: CoRe's robots learn \emph{one motion for one scene}. Section~\ref{sec:disc-layouts}
+gave two reasons: the goal is hidden from the robot, and every episode starts from the same layout. We proposed a
+method that removes both reasons and adds \emph{planning}, in the style of AlphaZero. We built two versions of it:
+\begin{itemize}
+  \item \textbf{Method 1, planning + RL} (Section~\ref{sec:m1}): the robot plans with CoRe's reward code and a learned
+  critic, and its policy learns to copy the plan. Its final form uses a \emph{critic gate}.
+  \item \textbf{Method 2, planning + RL + CoRe's VLM reward} (Section~\ref{sec:m2}): Method 1 inside CoRe's reward
+  learning, so the VLM's preferences also reach the planner (``Part B'').
+\end{itemize}
+
+\subsection{What changes from CoRe's setting}
+\label{sec:ours-setting}
+
+\begin{itemize}
+  \item \textbf{Random layouts.} We restore MetaWorld's original random start ranges (the ones CoRe comments out;
+  Section~\ref{sec:layout-method}), so every training episode starts from a new layout.
+  \item \textbf{The goal is visible.} The goal position is part of the 39-number state, as in normal MetaWorld.
+  \item \textbf{The reward is CoRe's saved reward code} (its formal reward, FR), clipped to $[-1, 1]$. Method 1 uses no
+  VLM, no labels and no success signal.
+  \item \textbf{The same learner}: SAC with CoRe's settings (Section~\ref{sec:sac}), 3 seeds (5 on Hammer),
+  100{,}000 training steps.
+\end{itemize}
+
+\paragraph{The fair baseline: ``RL from zero''.} Exactly CoRe's learner on this new setting: SAC with the same reward
+code, random layouts, goal visible, no planner, no labels, 150{,}000 steps. If planning helps, it must beat this.
+
+\subsection{Method 1: planning + RL}
+\label{sec:m1}
+
+\subsubsection{The idea in plain words}
+
+Before every real move, the robot \emph{imagines} 16 possible futures of 10 moves each, by running a copy of the
+simulator. It scores each imagined future with CoRe's reward code, adds the critic's estimate of how good the future's
+last state is, and then moves in the direction of the best-scoring futures. The policy network is trained to copy
+what the planner chose, and the critic is trained on the real moves. Better critic and policy $\Rightarrow$ better
+plans $\Rightarrow$ better data $\Rightarrow$ better critic and policy.
+
+\begin{simple}
+AlphaZero plays chess the same way: it looks ahead with the true rules of the game, scores positions with a learned
+value network, and trains its policy network to copy the moves its search picks. We use the simulator as ``the rules''
+and CoRe's reward code plus the critic as ``the score''.
+\end{simple}
+
+\subsubsection{Why CoRe's reward code makes this possible}
+
+To score an imagined future we need its rewards. A learned reward model (like CoRe's residual reward) needs an image
+of each imagined state, which is slow to draw. CoRe's \emph{formal} reward is ordinary code that reads the state, so it
+scores imagined states \emph{exactly and instantly}. Planning therefore costs only simulator steps.
+
+\subsubsection{The planner, step by step (MPPI)}
+\label{sec:mppi}
+
+The planner keeps a \textbf{plan} $M \in [-1,1]^{H\times4}$: the next $H = 10$ actions (each 4 numbers). It starts at
+all zeros in each episode. At every real step $t$, in state $s_t$:
+
+\paragraph{Step 1: make $N = 16$ candidate plans.}
+\begin{itemize}
+  \item candidate 1: the current plan $M$ unchanged;
+  \item candidate 2: a plan that follows the policy: $a_h = \mu_\theta(\hat s_h)$, the policy's mean action in each
+  imagined state (used from step 10{,}000, once the policy has learned something);
+  \item candidates 3--16: noisy copies $M^{(i)} = \operatorname{clip}\big(M + \sigma\,\epsilon^{(i)}, -1, 1\big)$, with
+  $\epsilon^{(i)}$ standard normal noise and $\sigma = 0.5$.
+\end{itemize}
+
+\paragraph{Step 2: imagine each plan.} Save the simulator's exact state, run the 10 actions of plan $i$ from $s_t$,
+recording the imagined states $\hat s^{(i)}_1, \dots, \hat s^{(i)}_{10}$, then restore the saved state. The real
+robot has not moved.
+
+\paragraph{Step 3: score each plan.}
+\begin{equation}
+  J^{(i)} = \underbrace{\sum_{h=0}^{H-1} \gamma^{h}\; c\cdot\operatorname{clip}\!\big(r_{\text{code}}(\hat s^{(i)}_{h+1}, a^{(i)}_h), -1, 1\big)}_{\text{reward code over the 10 imagined moves}}
+  \;+\; \underbrace{g_t\,\gamma^{H}\, \min_{j=1,2} Q_{w_j}\!\big(\hat s^{(i)}_{H}, \mu_\theta(\hat s^{(i)}_{H})\big)}_{\text{critic's value of the end state}} .
+  \label{eq:mppi-score}
+\end{equation}
+$\gamma = 0.99$; $c = 1$ in Method 1 (Method 2 changes it); $g_t \in \{0,1\}$ is the \emph{critic gate} (next step).
+The critic term lets the planner see beyond its 10-step horizon.
+
+\paragraph{Step 4: the critic gate.} Early in training the critic is wrong, and adding its value can pull the search
+the wrong way. So the critic is only used while it ranks the 16 plans \emph{the same way the reward code does}. With
+$R^{(i)}$ the reward-code part of $J^{(i)}$ and $V^{(i)}$ the critic's value of plan $i$'s end state:
+\begin{equation}
+  \rho_t = \operatorname{corr}\big(R^{(1..16)},\, V^{(1..16)}\big), \qquad
+  \bar g_t = 0.99\,\bar g_{t-1} + 0.01\,\rho_t, \qquad
+  g_t = \begin{cases} 1 & \text{if } \bar g_t > 0,\\ 0 & \text{otherwise.}\end{cases}
+\end{equation}
+$\rho_t$ is the ordinary (Pearson) correlation across the 16 plans, and $\bar g_t$ a running average over roughly
+the last 100 searches (it starts at the first $\rho$).
+
+\begin{example}[: the gate]
+Three searches give $\rho = 0.3, -0.5, 0.2$. Then $\bar g = 0.3$, then $0.99\times0.3 + 0.01\times(-0.5) = 0.292$, then
+$0.99\times0.292 + 0.01\times0.2 = 0.291$. It stays positive, so the critic stays on; one bad search cannot switch it
+off, but a long run of disagreement will.
+\end{example}
+
+\paragraph{Step 5: blend the plans.} Plans are weighted by how good they are, relative to the spread of scores:
+\begin{equation}
+  w^{(i)} = \exp\!\Big(\kappa\,\frac{J^{(i)} - \max_k J^{(k)}}{\operatorname{std}(J) + 10^{-6}}\Big), \qquad
+  M \leftarrow \frac{\sum_i w^{(i)} M^{(i)}}{\sum_i w^{(i)}}, \qquad \kappa = 2 .
+  \label{eq:mppi-weights}
+\end{equation}
+
+\paragraph{Step 6: act and shift.} The robot performs the first action of the new plan, $a_t = M_0$. The plan is
+shifted by one step (the last action repeated), ready to be the ``current plan'' at the next step.
+
+\begin{example}[: blending three plans]
+Scores $J = (1.0,\ 2.0,\ 1.5)$ have standard deviation $0.408$. The weights are
+$e^{2(1.0-2.0)/0.408} = 0.0075$, $e^{0} = 1$ and $e^{2(1.5-2.0)/0.408} = 0.086$, i.e.\ $0.007$, $0.914$ and $0.079$
+after normalising. If the three plans' first actions are $(0.2, 0, 0, 1)$, $(0.6, 0.1, 0, 1)$ and $(0.4, 0, 0, -1)$,
+the robot does $(0.581,\ 0.091,\ 0,\ 0.842)$: almost the best plan, nudged slightly by the others.
+\end{example}
+
+This is the \emph{Model Predictive Path Integral} (MPPI) method. The planner has no weights and is never trained; it
+only gets better because the critic and the policy it uses get better.
+
+\subsubsection{The learning part}
+
+Every real transition $(s_t, a_t, r_t, s_{t+1})$, with $a_t$ the planner's action and $r_t =
+\operatorname{clip}(r_{\text{code}}, -1, 1)$, goes into the replay buffer. After every step (from step 1{,}000):
+\begin{itemize}
+  \item \textbf{Critic}: the standard SAC update of Equation~\eqref{eq:sac-target} (policy evaluation).
+  \item \textbf{Actor}: SAC's loss plus a \emph{copy term} that pulls the policy's mean action towards the action the
+  planner took in that state (the AlphaZero part):
+  \begin{equation}
+    \mathcal{L}_{\text{actor}}(\theta) = \E_{s}\Big[\alpha\log\pi_\theta(\tilde a\mid s) - \min_j Q_{w_j}(s,\tilde a)\Big]
+    + \lambda\,\overline{|Q|}\;\E_{(s, a_{\text{plan}})}\Big[\big\lVert \mu_\theta(s) - a_{\text{plan}}\big\rVert^2\Big],
+    \label{eq:copy}
+  \end{equation}
+  with $\tilde a$ sampled from the policy, $\lambda = 1$, and $\overline{|Q|}$ the average size of the critic's values in
+  the batch, which keeps the copy term on the same scale as the SAC term (the trick used by TD3+BC).
+  \item \textbf{Temperature and target critics}: as in SAC.
+\end{itemize}
+
+\begin{simple}
+The critic learns ``how good is this state''. The planner uses the critic to look further ahead and picks better moves
+than the policy alone could. The policy learns to imitate those better moves, and is then used inside the next plans.
+This is \emph{policy iteration}: evaluate (critic), improve (planner), repeat.
+\end{simple}
+
+\subsubsection{Versions we ran, and how they are tested}
+\label{sec:m1-versions}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+Version & What it is \\
+\midrule
+RL from zero & SAC only, no planner (the baseline, 150k steps) \\
+Planner alone & the planner with no critic and no learning (reward code only) \\
+First version (critic always on) & Method 1 without the gate: the critic scores the plans from step 10k \\
+No critic & Method 1, but the planner never uses the critic (the policy still learns) \\
+\textbf{Final version (critic gate)} & \textbf{Method 1 as written above} \\
+\bottomrule
+\end{tabularx}
+\caption{The versions of Method 1.}
+\end{table}
+
+Every trained robot is tested twice on new random layouts it has never seen:
+\begin{itemize}
+  \item \textbf{robot alone}: the policy's mean action $\mu_\theta(s)$, no planning, no noise, 100 new layouts;
+  \item \textbf{robot + planning}: the planner with the trained critic and policy, 20 new layouts (planning is slow).
+\end{itemize}
+During training the robot alone is also tested every 10k steps on 20 new layouts (the learning curves).
+
+\subsection{Method 2: planning + RL + CoRe's VLM reward (``Part B'')}
+\label{sec:m2}
+
+Method 2 runs Method 1's planner and actor update \emph{inside} CoRe's reward learning
+(Section~\ref{sec:rrm}), so that the VLM's preferences also guide the robot:
+\begin{enumerate}
+  \item From step 20k, every 4k steps (20k, 24k, \dots, 100k: 21 rounds), Qwen3-VL-8B labels 20 pairs of clips, as in
+  CoRe (at most 420 labels). CoRe's image reward network $\hat r_\psi$ is trained on them (Eqs.~5--6) and the replay
+  buffer is relabelled.
+  \item The reward the robot learns from is CoRe's mix (Equation~\eqref{eq:combine}):
+  \begin{equation}
+    r_t = (1-\omega)\operatorname{clip}(r_{\text{code}}, -1, 1) + \omega\,\hat r_\psi(I_t), \qquad
+    \omega = 0 \text{ before 20k}, \quad \omega = 0.5 \text{ after}.
+  \end{equation}
+  \item The planner cannot draw a picture of every imagined state (16 plans $\times$ 10 steps per move would be far too
+  slow), so it scores imagined moves with the code part only, scaled by $c = 1 - \omega$ in
+  Equation~\eqref{eq:mppi-score}. \textbf{The VLM reaches the planner through the critic}: the critic learns the value
+  of the \emph{mixed} reward, so its value of each plan's end state already includes the picture reward that plan is
+  expected to earn.
+  \item The reward code is kept fixed (no LLM rewrites), so the learned picture reward is the only difference from
+  Method 1. At 20k the critic is reset (as in CoRe); the gate then closes by itself until the new critic agrees with the
+  code again.
+\end{enumerate}
+\begin{simple}
+Qwen's labels train the picture reward; the picture reward re-scores the remembered experience; the critic learns from
+it; the planner uses the critic. The planner never calls Qwen itself.
+\end{simple}
+
+\paragraph{Upgrade A (picture search).} A follow-up lets the search see the picture reward directly: after scoring,
+it draws a picture of the final imagined state of the best plans and adds $\omega\,\gamma^{H-1}\hat r_\psi(\text{picture})$
+to their scores. To keep it affordable it draws at most 4 pictures per move, and only when the plans leave the objects
+in different places (CoRe's pictures hide the arm, so plans that leave the objects in the same place look identical).
+It ran only on the two tasks where Qwen's labels agreed with the simulator at least 75\% of the time on random layouts:
+Sweep Into (95\%) and Button Press (82\%).
+
+\subsection{Side experiment: an LLM-written coach}
+\label{sec:coach}
+
+Before Method 1 we tried a different way to help SAC on random layouts: an LLM (Gemini) writes a simple controller, the
+\emph{coach}, and refines it from simulator feedback. The robot follows the coach (with noise) for the first 10k
+steps, and the actor is pulled towards the coach's action with the copy term of Equation~\eqref{eq:copy}, either
+\emph{everywhere} (``always copy'') or only in states where the critic rates the coach's action above the actor's own
+(``critic decides'', a Q-filter). These runs were stopped at 90--110k steps on Button Press, Hammer and Peg Insert.

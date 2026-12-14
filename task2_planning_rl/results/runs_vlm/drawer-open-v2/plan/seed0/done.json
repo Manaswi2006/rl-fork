@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "drawer-open-v2",
+  "seed": 0,
+  "steps": 100001,
+  "complete": true,
+  "hours": 7.041545024315516,
+  "first_success_step": 500,
+  "svm_on_step": null,
+  "labeled_feedback": 118,
+  "peak_rss_gb": 5.6739,
+  "frm_refine_failures": 0,
+  "stop_reason": null
+}

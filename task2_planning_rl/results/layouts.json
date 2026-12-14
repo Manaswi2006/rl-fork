@@ -1,0 +1,131 @@
+{
+ "episodes": 100,
+ "results": {
+  "button-press-topdown-v2": {
+   "coach": {
+    "fixed": 100.0,
+    "random": 100.0
+   },
+   "frm/seed0": {
+    "fixed": 0.0,
+    "random": 1.0
+   },
+   "frm/seed1": {
+    "fixed": 0.0,
+    "random": 34.0
+   },
+   "frm/seed2": {
+    "fixed": 100.0,
+    "random": 26.0
+   },
+   "env_dense/seed0": {
+    "fixed": 100.0,
+    "random": 47.0
+   },
+   "env_dense/seed1": {
+    "fixed": 100.0,
+    "random": 44.0
+   },
+   "env_dense/seed2": {
+    "fixed": 100.0,
+    "random": 40.0
+   },
+   "frm_svm/seed0": {
+    "fixed": 100.0,
+    "random": 12.0
+   },
+   "frm_svm/seed1": {
+    "fixed": 100.0,
+    "random": 34.0
+   },
+   "frm_svm/seed2": {
+    "fixed": 100.0,
+    "random": 52.0
+   }
+  },
+  "hammer-v2": {
+   "coach": {
+    "fixed": 0.0,
+    "random": 36.0
+   },
+   "frm/seed0": {
+    "fixed": 100.0,
+    "random": 60.0
+   },
+   "frm/seed1": {
+    "fixed": 0.0,
+    "random": 29.0
+   },
+   "frm/seed2": {
+    "fixed": 100.0,
+    "random": 57.0
+   },
+   "env_dense/seed0": {
+    "fixed": 100.0,
+    "random": 86.0
+   },
+   "env_dense/seed1": {
+    "fixed": 100.0,
+    "random": 65.0
+   },
+   "env_dense/seed2": {
+    "fixed": 100.0,
+    "random": 50.0
+   },
+   "frm_svm/seed0": {
+    "fixed": 100.0,
+    "random": 81.0
+   },
+   "frm_svm/seed1": {
+    "fixed": 100.0,
+    "random": 43.0
+   },
+   "frm_svm/seed2": {
+    "fixed": 100.0,
+    "random": 45.0
+   }
+  },
+  "peg-insert-side-v2": {
+   "coach": {
+    "fixed": 100.0,
+    "random": 92.0
+   },
+   "frm/seed0": {
+    "fixed": 100.0,
+    "random": 8.0
+   },
+   "frm/seed1": {
+    "fixed": 100.0,
+    "random": 6.0
+   },
+   "frm/seed2": {
+    "fixed": 100.0,
+    "random": 3.0
+   },
+   "env_dense/seed0": {
+    "fixed": 100.0,
+    "random": 0.0
+   },
+   "env_dense/seed1": {
+    "fixed": 100.0,
+    "random": 7.0
+   },
+   "env_dense/seed2": {
+    "fixed": 100.0,
+    "random": 8.0
+   },
+   "frm_svm/seed0": {
+    "fixed": 100.0,
+    "random": 8.0
+   },
+   "frm_svm/seed1": {
+    "fixed": 100.0,
+    "random": 2.0
+   },
+   "frm_svm/seed2": {
+    "fixed": 100.0,
+    "random": 4.0
+   }
+  }
+ }
+}

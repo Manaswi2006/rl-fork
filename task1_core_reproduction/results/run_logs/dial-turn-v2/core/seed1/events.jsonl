@@ -1,0 +1,64 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 236.1929416656494}
+{"step": 8500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 4, "total": 20, "rrm_acc": 0.75, "vlm_acc": 0.5, "query_s": 514.7865135669708, "train_s": 4.161318778991699}
+{"step": 20500, "event": "saved", "labeled": 4}
+{"step": 24000, "event": "rrm_update", "labeled": 5, "total": 40, "rrm_acc": 0.8000000000000002, "vlm_acc": 0.0, "query_s": 536.957266330719, "train_s": 4.875016689300537}
+{"step": 25000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 25000, "event": "saved", "labeled": 5}
+{"step": 28000, "event": "rrm_update", "labeled": 10, "total": 60, "rrm_acc": 0.9, "vlm_acc": 0.6, "query_s": 732.8783478736877, "train_s": 7.715521812438965}
+{"step": 32000, "event": "rrm_update", "labeled": 16, "total": 80, "rrm_acc": 0.9375, "vlm_acc": 1.0, "query_s": 639.7207293510437, "train_s": 11.509020566940308}
+{"step": 32500, "event": "saved", "labeled": 16}
+{"step": 36000, "event": "rrm_update", "labeled": 18, "total": 100, "rrm_acc": 0.9444444444444443, "vlm_acc": 1.0, "query_s": 508.0466830730438, "train_s": 11.911872148513794}
+{"step": 40000, "event": "rrm_update", "labeled": 25, "total": 120, "rrm_acc": 0.96, "vlm_acc": 0.5714285714285714, "query_s": 401.90992498397827, "train_s": 17.119746685028076}
+{"step": 40500, "event": "saved", "labeled": 25}
+{"step": 44000, "event": "rrm_update", "labeled": 29, "total": 140, "rrm_acc": 0.9885057471264368, "vlm_acc": 0.75, "query_s": 644.5129749774933, "train_s": 6.555454254150391}
+{"step": 48000, "event": "rrm_update", "labeled": 32, "total": 160, "rrm_acc": 0.9791666666666666, "vlm_acc": 0.0, "query_s": 587.5046813488007, "train_s": 2.427645444869995}
+{"step": 48500, "event": "saved", "labeled": 32}
+{"step": 50000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 52000, "event": "rrm_update", "labeled": 35, "total": 180, "rrm_acc": 0.9714285714285714, "vlm_acc": 1.0, "query_s": 364.3409729003906, "train_s": 18.378498792648315}
+{"step": 56000, "event": "rrm_update", "labeled": 40, "total": 200, "rrm_acc": 0.975, "vlm_acc": 0.4, "query_s": 649.8322455883026, "train_s": 24.39564561843872}
+{"step": 56500, "event": "saved", "labeled": 40}
+{"step": 60000, "event": "rrm_update", "labeled": 44, "total": 220, "rrm_acc": 0.9772727272727272, "vlm_acc": 0.75, "query_s": 799.7330431938171, "train_s": 4.90415620803833}
+{"step": 64000, "event": "saved", "labeled": 44}
+{"step": 64000, "event": "rrm_update", "labeled": 50, "total": 240, "rrm_acc": 0.98, "vlm_acc": 0.5, "query_s": 838.305629491806, "train_s": 199.98143768310547}
+{"step": 68000, "event": "rrm_update", "labeled": 58, "total": 260, "rrm_acc": 0.9712643678160919, "vlm_acc": 0.625, "query_s": 938.3573141098022, "train_s": 5.26062798500061}
+{"step": 68500, "event": "saved", "labeled": 58}
+{"step": 72000, "event": "rrm_update", "labeled": 65, "total": 280, "rrm_acc": 0.9743589743589745, "vlm_acc": 0.42857142857142855, "query_s": 755.9187531471252, "train_s": 7.176625967025757}
+{"step": 75000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 76000, "event": "rrm_update", "labeled": 71, "total": 300, "rrm_acc": 0.971830985915493, "vlm_acc": 0.3333333333333333, "query_s": 516.7264356613159, "train_s": 11.9335777759552}
+{"step": 76500, "event": "saved", "labeled": 71}
+{"step": 80000, "event": "rrm_update", "labeled": 79, "total": 320, "rrm_acc": 0.9746835443037974, "vlm_acc": 0.625, "query_s": 789.9174807071686, "train_s": 42.42389631271362}
+{"step": 84000, "event": "rrm_update", "labeled": 83, "total": 340, "rrm_acc": 0.9718875502008032, "vlm_acc": 0.25, "query_s": 772.1426620483398, "train_s": 143.94303584098816}
+{"step": 84500, "event": "saved", "labeled": 83}
+{"step": 88000, "event": "rrm_update", "labeled": 88, "total": 360, "rrm_acc": 0.9734848484848485, "vlm_acc": 0.6, "query_s": 985.2482621669769, "train_s": 7.989239692687988}
+{"step": 92000, "event": "rrm_update", "labeled": 96, "total": 380, "rrm_acc": 0.9618055555555557, "vlm_acc": 0.25, "query_s": 898.1091237068176, "train_s": 99.54066610336304}
+{"step": 92500, "event": "saved", "labeled": 96}
+{"step": 96000, "event": "rrm_update", "labeled": 106, "total": 400, "rrm_acc": 0.9622641509433962, "vlm_acc": 0.3, "query_s": 805.2245681285858, "train_s": 103.14179801940918}
+{"step": 100000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 100000, "event": "saved", "labeled": 106}
+{"step": 100000, "event": "rrm_update", "labeled": 114, "total": 420, "rrm_acc": 0.9707602339181287, "vlm_acc": 0.125, "query_s": 758.7812416553497, "train_s": 42.34838652610779}
+{"step": 104000, "event": "rrm_update", "labeled": 124, "total": 440, "rrm_acc": 0.9731182795698925, "vlm_acc": 0.6, "query_s": 812.2646131515503, "train_s": 46.844033002853394}
+{"step": 104500, "event": "saved", "labeled": 124}
+{"step": 108000, "event": "rrm_update", "labeled": 136, "total": 460, "rrm_acc": 0.9558823529411765, "vlm_acc": 0.4166666666666667, "query_s": 431.60913014411926, "train_s": 126.31010460853577}
+{"step": 112000, "event": "rrm_update", "labeled": 149, "total": 480, "rrm_acc": 0.9642058165548099, "vlm_acc": 0.3076923076923077, "query_s": 766.1958277225494, "train_s": 157.08757996559143}
+{"step": 112500, "event": "saved", "labeled": 149}
+{"step": 116000, "event": "rrm_update", "labeled": 161, "total": 500, "rrm_acc": 0.9399585921325051, "vlm_acc": 0.4166666666666667, "query_s": 889.6002979278564, "train_s": 198.6719617843628}
+{"step": 116001, "event": "rrm_done", "labeled": 161}
+{"step": 118000, "event": "saved", "labeled": 161}
+{"step": 135000, "event": "saved", "labeled": 161}
+{"step": 154500, "event": "saved", "labeled": 161}
+{"step": 177000, "event": "saved", "labeled": 161}
+{"step": 200000, "event": "saved", "labeled": 161}
+{"step": 222500, "event": "saved", "labeled": 161}
+{"step": 243500, "event": "saved", "labeled": 161}
+{"step": 265000, "event": "saved", "labeled": 161}
+{"step": 286000, "event": "saved", "labeled": 161}
+{"step": 308000, "event": "saved", "labeled": 161}
+{"step": 330500, "event": "saved", "labeled": 161}
+{"step": 353500, "event": "saved", "labeled": 161}
+{"step": 376500, "event": "saved", "labeled": 161}
+{"step": 397500, "event": "saved", "labeled": 161}
+{"step": 418500, "event": "saved", "labeled": 161}
+{"step": 439500, "event": "saved", "labeled": 161}
+{"step": 460500, "event": "saved", "labeled": 161}
+{"step": 482000, "event": "saved", "labeled": 161}

@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "sweep-into-v2",
+  "seed": 0,
+  "steps": 100001,
+  "complete": true,
+  "hours": 8.361304380430116,
+  "first_success_step": 500,
+  "svm_on_step": null,
+  "labeled_feedback": 127,
+  "peak_rss_gb": 15.690192,
+  "frm_refine_failures": 0,
+  "stop_reason": null
+}

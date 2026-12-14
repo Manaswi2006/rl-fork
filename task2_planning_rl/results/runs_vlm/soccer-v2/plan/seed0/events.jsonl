@@ -1,0 +1,23 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 242.3384189605713}
+{"step": 500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 15, "total": 20, "rrm_acc": 0.888888888888889, "vlm_acc": 0.8, "query_s": 757.8764345645905, "train_s": 10.56922960281372}
+{"step": 24000, "event": "rrm_update", "labeled": 28, "total": 40, "rrm_acc": 0.9761904761904763, "vlm_acc": 0.7692307692307693, "query_s": 934.6468069553375, "train_s": 18.401163339614868}
+{"step": 28000, "event": "rrm_update", "labeled": 41, "total": 60, "rrm_acc": 0.975609756097561, "vlm_acc": 0.8461538461538461, "query_s": 622.9790019989014, "train_s": 20.205360412597656}
+{"step": 32000, "event": "rrm_update", "labeled": 56, "total": 80, "rrm_acc": 1.0, "vlm_acc": 0.7333333333333333, "query_s": 143.8792691230774, "train_s": 18.186357259750366}
+{"step": 36000, "event": "rrm_update", "labeled": 71, "total": 100, "rrm_acc": 0.971830985915493, "vlm_acc": 0.6666666666666666, "query_s": 946.5106077194214, "train_s": 19.97039771080017}
+{"step": 40000, "event": "rrm_update", "labeled": 86, "total": 120, "rrm_acc": 0.9728682170542635, "vlm_acc": 0.6, "query_s": 818.1443033218384, "train_s": 24.129234790802002}
+{"step": 44000, "event": "rrm_update", "labeled": 103, "total": 140, "rrm_acc": 0.9741100323624595, "vlm_acc": 0.7058823529411765, "query_s": 215.98557472229004, "train_s": 35.87466883659363}
+{"step": 48000, "event": "rrm_update", "labeled": 117, "total": 160, "rrm_acc": 0.9743589743589743, "vlm_acc": 0.7857142857142857, "query_s": 455.4706289768219, "train_s": 41.29997897148132}
+{"step": 52000, "event": "rrm_update", "labeled": 130, "total": 180, "rrm_acc": 0.9820512820512821, "vlm_acc": 0.9230769230769231, "query_s": 732.3383717536926, "train_s": 17.872775316238403}
+{"step": 56000, "event": "rrm_update", "labeled": 143, "total": 200, "rrm_acc": 0.9860139860139862, "vlm_acc": 0.7692307692307693, "query_s": 700.8228566646576, "train_s": 9.340521335601807}
+{"step": 60000, "event": "rrm_update", "labeled": 156, "total": 220, "rrm_acc": 0.9722222222222222, "vlm_acc": 0.9230769230769231, "query_s": 192.91576671600342, "train_s": 20.670682907104492}
+{"step": 64000, "event": "rrm_update", "labeled": 170, "total": 240, "rrm_acc": 0.9725490196078431, "vlm_acc": 0.7142857142857143, "query_s": 362.54530906677246, "train_s": 34.11643195152283}
+{"step": 68000, "event": "rrm_update", "labeled": 184, "total": 260, "rrm_acc": 0.9782608695652174, "vlm_acc": 0.7857142857142857, "query_s": 449.1954233646393, "train_s": 39.63198232650757}
+{"step": 72000, "event": "rrm_update", "labeled": 203, "total": 280, "rrm_acc": 0.9786535303776684, "vlm_acc": 0.6842105263157895, "query_s": 631.9659295082092, "train_s": 27.652889013290405}
+{"step": 76000, "event": "rrm_update", "labeled": 217, "total": 300, "rrm_acc": 0.9754224270353302, "vlm_acc": 0.7857142857142857, "query_s": 430.572057723999, "train_s": 29.518855810165405}
+{"step": 80000, "event": "rrm_update", "labeled": 232, "total": 320, "rrm_acc": 0.9841954022988505, "vlm_acc": 0.6, "query_s": 463.3638129234314, "train_s": 44.86090111732483}
+{"step": 84000, "event": "rrm_update", "labeled": 241, "total": 340, "rrm_acc": 0.970954356846473, "vlm_acc": 0.3333333333333333, "query_s": 454.85738134384155, "train_s": 31.9969699382782}
+{"step": 88000, "event": "rrm_update", "labeled": 255, "total": 360, "rrm_acc": 0.9764705882352941, "vlm_acc": 0.7142857142857143, "query_s": 578.8682012557983, "train_s": 17.01412534713745}
+{"step": 92000, "event": "rrm_update", "labeled": 270, "total": 380, "rrm_acc": 0.9716049382716049, "vlm_acc": 0.6666666666666666, "query_s": 410.1345729827881, "train_s": 35.65424060821533}
+{"step": 96000, "event": "rrm_update", "labeled": 282, "total": 400, "rrm_acc": 0.9704491725768322, "vlm_acc": 0.75, "query_s": 130.67687129974365, "train_s": 36.92465543746948}
+{"step": 100000, "event": "rrm_update", "labeled": 294, "total": 420, "rrm_acc": 0.9773242630385487, "vlm_acc": 0.75, "query_s": 200.07322788238525, "train_s": 18.37425398826599}

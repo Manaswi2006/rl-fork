@@ -1,0 +1,145 @@
+\section{Why our numbers differ from the paper}
+\label{sec:discussion}
+
+The whole gap to the paper sits in four runs (Sweep 1, Hammer 0, Peg 0, Peg 2), plus one late failure (Button 0).
+Three causes are plausible, and our runs cannot separate them. We explain each, with the theory behind it.
+
+\subsection{Cause 1: noisier labels make a flatter (or wrong) learned reward}
+\label{sec:disc-noise}
+
+\paragraph{Set-up.} Take one pair of segments where, in truth, $\sigma^1$ is better. Let $\Delta = \hat R(\sigma^1) -
+\hat R(\sigma^0)$ be the difference in the learned reward's totals. The Bradley--Terry model
+(Equation~\eqref{eq:bt}) predicts $P[\sigma^1 \succ \sigma^0] = \frac{1}{1 + e^{-\Delta}} =: p(\Delta)$, the
+\emph{sigmoid} of $\Delta$. Suppose the labeller gives the correct answer with probability $q$ (its agreement), and the
+wrong one with probability $1 - q$.
+
+\paragraph{Step 1: the loss for one label.} Write $y = 1$ if the label says $\sigma^1$, $y = 0$ otherwise. The
+cross-entropy (Equation~\eqref{eq:ce}) is $\ell = -\,[\,y\log p + (1-y)\log(1-p)\,]$.
+
+\paragraph{Step 2: its derivative.} Using $\frac{dp}{d\Delta} = p(1-p)$,
+\begin{equation}
+  \frac{d\ell}{d\Delta} = -\Big[\frac{y}{p} - \frac{1-y}{1-p}\Big]\,p(1-p) = -\big[y(1-p) - (1-y)p\big] = p - y .
+\end{equation}
+
+\paragraph{Step 3: average over the labeller's noise.} $\E[y] = q$, so the expected gradient is $p(\Delta) - q$.
+Gradient descent stops changing $\Delta$ when this is zero, i.e.\ when $p(\Delta^*) = q$:
+\begin{equation}
+  \frac{1}{1 + e^{-\Delta^*}} = q \quad\Longrightarrow\quad \Delta^* = \log\frac{q}{1-q}.
+  \label{eq:noise}
+\end{equation}
+
+\begin{example}[: how big a reward gap different label qualities can support]
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+Agreement $q$ & 0.90 & 0.82 (Button) & 0.75 (Soccer) & 0.64 (Hammer) & 0.55 (Peg) & 0.50 \\
+Gap $\Delta^* = \log\frac{q}{1-q}$ & 2.20 & 1.52 & 1.10 & 0.58 & 0.20 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+With 90\%-correct labels the learned reward can separate a good clip from a bad one by 2.2 units; with Peg's 55\% only
+by 0.2, and at 50\% not at all.
+\end{example}
+
+\begin{simple}
+The learned reward can only be as confident as its labels. Random mistakes do not make it point the wrong way, but
+they flatten it: good and bad behaviour get almost the same reward, so the robot gets almost no guidance from it. If
+the mistakes are \emph{systematic} (the VLM consistently prefers the wrong clip in some situation), it is worse: the
+learned reward then points the wrong way in exactly that situation.
+\end{simple}
+
+\paragraph{Applied to our runs.} Hammer (64\%) and Peg (55\%) have the flattest learned rewards, and that is where
+seeds failed. Two further effects reduce the signal: more than half of the queries were dropped as ``can't tell''
+(140--303 usable labels instead of up to 500), and all labels were collected before step 116k, while Peg Insert's first
+success came only at 156k--242k. So on Peg, the learned reward was trained almost entirely on clips with no success in
+them.
+
+\subsection{Cause 2: almost no reward-code refinement}
+
+The paper's ablation (Table~\ref{tab:paper-ablation}) shows the formal reward improving a lot with alignment on the hard
+tasks (Button $17.3\to59.3$, Hammer $34.4\to54.0$, Peg $50.0\to88.0$). On the server our hard-task runs got one or two
+alignments and never the last two (Table~\ref{tab:res-refine}). So our hard-task runs used a formal reward closer to
+the paper's FRM$^0$--FRM$^2$ than to FRM$^4$, combined with a learned reward made from noisier labels. Both halves of
+the reward were weaker than the paper's at once.
+
+\begin{ournote}{One run had all 4 refinements}
+Kaggle Peg seed 0 got all 4 alignments (3 accepted), with the smaller Qwen3-VL-4B. It learned Peg Insert (first 100\%
+test at 240k) but did not stay stable. One run is not enough to say whether refinement would have fixed the others.
+\end{ournote}
+
+\subsection{Cause 3: with 3 seeds, one failure moves the average by 33 points}
+\label{sec:disc-seeds}
+
+On a fixed layout with a deterministic policy, each run ends almost exactly at 0\% or 100\%. So a task's score is
+essentially ``how many of 3 seeds worked'': 100, 67, 33 or 0.
+
+\paragraph{Error bar for a 3-seed average.} If each seed succeeds independently with probability $p$, one seed's
+outcome has standard deviation $\sqrt{p(1-p)}$, and the average of 3 seeds has standard error
+\begin{equation}
+  \mathrm{SE} = \sqrt{\frac{p(1-p)}{3}}.
+\end{equation}
+For our typical $p = 2/3$: $\sqrt{(2/3)(1/3)/3} = 0.27$, i.e.\ $\pm27$ percentage points for one standard error, and
+roughly $\pm53$ points for a 95\% interval. A single task's 67\% versus the paper's 100\% is therefore \emph{not}
+statistically distinguishable.
+
+\paragraph{But across all 21 runs the gap is real.} Over all tasks we saw 4 failures in 21 runs. If CoRe (with our
+models) truly succeeded with probability 0.99 per run, the chance of 4 or more failures in 21 would be about
+$5\times10^{-5}$; with 0.95 per run it would be about 2\%. So our setup is genuinely less reliable than the paper's
+reported 99\%, even though no single task proves it.
+
+\begin{example}[: why even a good method shows failures with few seeds]
+If a method succeeds on 90\% of runs, the chance that all 3 seeds of a task succeed is $0.9^3 = 0.729$. So about 1
+task in 4 would show a ``failed seed'' just by chance, and across 21 runs we would expect about $21\times0.1 = 2.1$
+failures.
+\end{example}
+
+\subsection{Late swings: why the final test can mislead}
+
+Button seed 0 scored 100\% at 460k, 470k, 480k and 490k and 0\% at 500k; Peg seed 0 alternated between 0\% and 100\%
+over its last ten tests. Because the test is deterministic on one fixed layout, a small change in the policy can flip an
+episode from success to failure, and all 10 test episodes flip together. A single final test therefore over-reacts to
+noise. That is why we also report the mean of the last 5 tests (83\%) and the last 50 training episodes (84\%). The
+paper's values such as 97.3 and 98.0 cannot come from three all-or-nothing seeds, so the paper probably averages over
+more episodes than one final test (it does not say exactly).
+
+\subsection{The Dial Turn puzzle: worst labels, perfect result}
+\label{sec:disc-dial}
+
+Dial Turn had 46\% agreement, no better than chance, yet all three seeds reached 100\% by 50--70k steps. By
+Equation~\eqref{eq:noise}, chance-level labels make the learned half of the reward nearly flat, so the robot was
+effectively trained by the \emph{formal} half alone, and the initial code was good enough. This does not contradict
+the paper's FRM$^0$ result for Dial (34.7\%): we do not know whether the pre-generated reward files shipped with the
+code are the same code as the paper's FRM$^0$, and the paper's FRM$^0$ row has no residual reward at all.
+
+\subsection{Why the robots fail on new layouts}
+\label{sec:disc-layouts}
+
+\paragraph{The goal is hidden.} In CoRe's setup the goal part of the state is set to zero. On a fixed layout the robot
+does not need it: the goal is always in the same place. But then the policy cannot tell where the goal is when it
+moves. It can only repeat the motion that worked.
+
+\paragraph{The training data cover one scene.} The policy $\pi_\theta(s)$ is trained on states reached from one start
+configuration. A new layout puts the object positions in the state vector at values the network has rarely or never
+seen (a \emph{distribution shift}), and nothing guarantees sensible actions there. The learned image reward was also
+trained on images of one scene.
+
+\paragraph{The numbers fit this explanation.} The task that barely changes between layouts stays high: the drawer
+only moves $\pm 0.1$ sideways and keeps its depth, and Drawer Open keeps 90\%. Tasks where both the object and the target
+move collapse: in Peg Insert both the peg and the box move, and success falls to 4\%; Soccer's ball and goal both
+move, 16\%.
+
+\begin{simple}
+On one fixed layout, ``learn the task'' and ``learn one arm motion'' look identical, and CoRe's robots learned the
+motion. The paper never moves the objects, so its 99\% says nothing about this, and our test shows the motion does not
+transfer.
+\end{simple}
+
+\subsection{What would settle the remaining questions}
+
+\begin{itemize}
+  \item \textbf{Perfect labels}: run CoRe with the simulator's own preferences instead of the VLM's. If the failures
+  disappear, cause 1 dominates.
+  \item \textbf{Working refinement}: run Hammer and Peg with a paid LLM key so all four alignments happen. If the
+  failures disappear, cause 2 dominates.
+  \item \textbf{More seeds}: 5--10 seeds per task would shrink the error bars of Section~\ref{sec:disc-seeds}.
+\end{itemize}

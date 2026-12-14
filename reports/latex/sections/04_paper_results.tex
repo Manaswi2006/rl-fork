@@ -1,0 +1,320 @@
+\section{The paper's experiments and all of its results}
+\label{sec:paper-results}
+
+\subsection{What the paper tested}
+
+\begin{itemize}
+  \item \textbf{10 simulated tasks}: the 7 MetaWorld tasks of Table~\ref{tab:tasks} (rigid and hinged objects) and 3
+  SoftGym tasks with deformable objects: \emph{Fold Cloth} (fold a cloth diagonally), \emph{Straighten Rope}, and
+  \emph{Pass Water} (move a glass of water to a red dot without spilling).
+  \item \textbf{5 real-robot tasks} on a UR5 arm: Drawer Open, Dial Turn, Hammer, Fold Cloth, Straighten Rope.
+  \item \textbf{3 seeds} per method and task. MetaWorld is scored by \emph{success rate} (\%), SoftGym by
+  \emph{episode reward} (higher is better).
+  \item \textbf{Models}: all reward-code methods (Eureka, Text2Reward, CoRe's FRM) use \textbf{GPT-4.1 mini}; all
+  VLM-labelling methods (RL-VLM-F, ERL-VLM, CoRe's RRM) use \textbf{Gemini 2.0 Flash}. Every method uses the same
+  SAC settings; only the reward differs.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+Baseline & Kind & How it builds the reward, and the weakness the paper names \\
+\midrule
+Env Sparse & benchmark & 1 on success, else 0. Fails on hard tasks (Peg 0\%) and can be hacked (Hammer). \\
+Env Dense (``Human'') & benchmark & MetaWorld's hand-designed reward: the expert reference. \\
+CLIP Score & VLM score & similarity of the image to the task text. Near 0\% on most tasks (data shift). \\
+Eureka & LLM code & code from the full environment source, improved by ``reward reflection''. Struggles to weight reward parts (Hammer 33.3\%). \\
+Text2Reward & LLM code & like Eureka, improved with human language feedback (given by an author). Hammer 32.0\%. \\
+RL-VLM-F & VLM preference & image-pair preferences. Labels carry little information (Peg 14.7\%). \\
+PrefVLM & VLM preference & video preferences from VLM similarity scores, noise filtering and human fine-tuning; needs 21K labels. \\
+ERL-VLM & VLM rating & ratings such as bad / average / good. Hard credit assignment (Hammer, Peg 9.3\%). \\
+\bottomrule
+\end{tabularx}
+\caption{The methods CoRe is compared with (paper \S4.1, Appendix C).}
+\label{tab:baselines}
+\end{table}
+
+\subsection{Main result (paper Table 1)}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lccccccc|ccc}
+\toprule
+ & \multicolumn{7}{c|}{MetaWorld: success rate (\%)} & \multicolumn{3}{c}{SoftGym: episode reward} \\
+Method & Soccer & Sweep & Drawer & Button & Dial & Hammer & Peg & Cloth & Rope & Water \\
+\midrule
+Env Sparse   & 100.0 & 60.0 & 100.0 & 66.7 & 100.0 & 60.7 & 0.0 & $\mathbf{-0.04}$ & 18.6 & $-67.9$ \\
+Env Dense    & 100.0 & \textbf{98.0} & 100.0 & 100.0 & \textbf{100.0} & 97.3 & 100.0 & $-0.08$ & 18.1 & $\mathbf{-18.3}$ \\
+CLIP Score   & 1.3 & 0.0 & 0.0 & 20.7 & 0.0 & 11.3 & 0.0 & $-0.52$ & 15.0 & $-299.4$ \\
+Eureka       & 100.0 & 86.0 & 100.0 & 66.7 & 76.0 & 33.3 & 66.7 & $-0.19$ & 16.2 & $-38.8$ \\
+Text2Reward  & 96.7 & 96.0 & 96.0 & 88.0 & 78.0 & 32.0 & 33.3 & $-0.22$ & 17.4 & $-43.7$ \\
+RL-VLM-F     & 80.0 & 58.0 & 100.0 & 0.0 & 72.0 & 72.7 & 14.7 & $-0.12$ & 17.9 & $-36.4$ \\
+PrefVLM      & 1.3 & 6.7 & 64.0 & 54.0 & 2.7 & 1.3 & 0.0 & $-0.18$ & 20.5 & $-86.9$ \\
+ERL-VLM      & 80.7 & 24.0 & 100.0 & 33.3 & 2.7 & 9.3 & 9.3 & $-0.22$ & 18.1 & $-202.4$ \\
+\textbf{CoRe} & \textbf{100.0} & 97.3 & \textbf{100.0} & \textbf{100.0} & 98.0 & \textbf{98.0} & \textbf{100.0} & $-0.10$ & \textbf{20.6} & $-30.0$ \\
+\bottomrule
+\end{tabular}
+\caption{Paper Table 1: final performance on the 10 simulated tasks (mean of 3 seeds; bold = best in column, as in
+the paper).}
+\label{tab:paper-main}
+\end{table}
+
+Averages over the 7 MetaWorld tasks (we recomputed them from the table and they match the text):
+\textbf{CoRe 99.0\%}, Env Dense (``Human'') 99.3\%, Eureka 75.5\%, Text2Reward 74.3\% (the text says 74.2),
+Env Sparse 69.6\%, RL-VLM-F 56.8\%, ERL-VLM 37.0\%, PrefVLM 18.6\%, CLIP Score 4.8\%.
+
+\paragraph{What the paper concludes from Table 1.}
+\begin{itemize}
+  \item Easy tasks (Soccer, Drawer Open) are solved by almost everything except CLIP Score and PrefVLM, which suffer
+  from ``data shift'' (the pre-trained VLM's notion of similarity does not fit robot scenes).
+  \item Hard tasks need precise grasping and alignment (Hammer, Peg Insert). The sparse reward fails (Peg 0\%) or is
+  hacked (Hammer). Eureka and Text2Reward struggle to weight the parts of their code (Hammer 33.3\% / 32.0\%);
+  Eureka learns Peg Insert fast at first (about 70\%) and then stalls. RL-VLM-F gets 14.7\% and ERL-VLM 9.3\% on Peg.
+  \item CoRe can be slower early (Peg Insert) but ends near 100\% everywhere on MetaWorld, and has low variance
+  between seeds.
+\end{itemize}
+
+\paragraph{Learning curves (paper Figure 3).} A $2\times5$ grid of success (or reward) against environment steps
+(MetaWorld up to $5\times10^5$). CoRe reaches about 100\% on Soccer by about 70k steps, on Button Press and Hammer by
+about 100k, on Dial Turn by about 160k, and on Peg Insert only after a dip, climbing from about 250k to about 100\% by
+about 330k steps. The paper says CoRe learns faster than the dense reward on Sweep Into and Hammer, slightly slower on
+Soccer and Drawer Open, and fastest and most stable on Straighten Rope. (Values read from the plot are approximate.)
+
+\subsection{Label and cost efficiency (paper Tables 3 and 4)}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{MetaWorld} & \multicolumn{2}{c}{Fold Cloth} & \multicolumn{2}{c}{Rope / Water} \\
+Method & Labels & Images & Labels & Images & Labels & Images \\
+\midrule
+RL-VLM-F & 5.0K & 10.0K & 0.50K & 1.00K & 2.0K & 4.0K \\
+PrefVLM & 21.0K & 2.0M & 1.79K & 10.74K & 4.1K & 0.4M \\
+ERL-VLM & 4.9K & 4.9K & 0.75K & \textbf{0.75K} & 0.9K & \textbf{0.9K} \\
+\textbf{CoRe} & \textbf{0.5K} & \textbf{4.0K} & \textbf{0.15K} & 1.20K & \textbf{0.2K} & 1.6K \\
+\bottomrule
+\end{tabular}
+\caption{Paper Table 3: number of VLM queries (labels) and images sent. CoRe needs 3--40$\times$ fewer labels. Its
+images-per-label ratio is always 8 (start + goal + $2\times3$ clip frames).}
+\label{tab:paper-feedback}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Method & Tokens (millions) & API cost (\$) & Time (h) \\
+\midrule
+SAC (no AI models) & -- & -- & 0.97 \\
+CLIP Score & -- & -- & 2.58 \\
+Eureka & 0.03 & 0.03 & 1.87 \\
+Text2Reward & 0.03 & 0.02 & 5.73 \\
+RL-VLM-F & 5.50 & 0.79 & 6.72 \\
+PrefVLM & -- & -- & 1.82 \\
+ERL-VLM & 3.19 & 0.55 & 5.80 \\
+\textbf{CoRe} & 2.00 & 0.37 & 2.15 \\
+\bottomrule
+\end{tabular}
+\caption{Paper Table 4: average cost per run over the ten tasks. CoRe's \$0.37 is \$0.06 for GPT-4.1 mini (FRM) plus
+\$0.31 for Gemini 2.0 Flash (RRM), per the paper's Table 9.}
+\label{tab:paper-cost}
+\end{table}
+
+\subsection{Ablations: which part does what (paper Table 2)}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{lccccccc|ccc}
+\toprule
+Variant & Soccer & Sweep & Drawer & Button & Dial & Hammer & Peg & Cloth & Rope & Water \\
+\midrule
+FRM$^0$ (initial code only) & 100.0 & 36.0 & 100.0 & 17.3 & 34.7 & 34.4 & 50.0 & $-0.68$ & 15.8 & $-88.1$ \\
+FRM$^2$ (after 2 alignments) & 100.0 & 93.3 & 100.0 & 34.7 & 79.3 & 37.3 & 65.3 & $-0.49$ & 17.0 & $-60.7$ \\
+FRM$^4$ (after 4 alignments) & 100.0 & 93.3 & 100.0 & 59.3 & 89.0 & 54.0 & 88.0 & $-0.32$ & 18.6 & $-35.8$ \\
+RRM without importance & 100.0 & 75.3 & 71.3 & 3.3 & 33.5 & 12.7 & 0.0 & $-0.15$ & 17.4 & $-53.3$ \\
+RRM (residual only) & 100.0 & 94.0 & 88.7 & 8.7 & 36.0 & 49.3 & 36.0 & $-0.14$ & 19.0 & $-33.2$ \\
+\textbf{CoRe (both)} & \textbf{100.0} & \textbf{97.3} & \textbf{100.0} & \textbf{100.0} & \textbf{98.0} & \textbf{98.0} & \textbf{100.0} & $\mathbf{-0.10}$ & \textbf{20.6} & $\mathbf{-30.0}$ \\
+\bottomrule
+\end{tabular}
+\caption{Paper Table 2: each module alone, and FRM after 0, 2 and 4 Reward--Preference Alignments.}
+\label{tab:paper-ablation}
+\end{table}
+
+\paragraph{How to read Table~\ref{tab:paper-ablation}.}
+\begin{itemize}
+  \item \textbf{Alignment improves the code}: Sweep Into goes $36.0 \to 93.3$ and Dial Turn $34.7 \to 79.3 \to 89.0$.
+  It helps less on Hammer ($34.4 \to 54.0$) because the FRM is sensitive to task difficulty and label noise.
+  \item \textbf{Code works better on rigid objects, the learned reward on deformable ones}: FRM$^4$ beats RRM on most
+  MetaWorld tasks, RRM beats FRM on the three SoftGym tasks.
+  \item \textbf{The importance weights matter}: RRM with them beats RRM without them almost everywhere (Peg $0 \to 36$,
+  Hammer $12.7 \to 49.3$).
+  \item \textbf{The two parts need each other}: on Button Press neither works alone (59.3\% and 8.7\%), together they
+  reach 100\%. This is the strongest synergy in the table.
+\end{itemize}
+
+\subsection{Label quality: images versus videos (paper Figure 4)}
+
+The paper scored the VLM's answers against true task progress, in three classes: \emph{Correct}, \emph{Incorrect},
+\emph{No preference}. Averaged over the ten tasks:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Query type & Correct & Incorrect & No preference \\
+\midrule
+Image pairs (as RL-VLM-F) & 41.6\% & 15.6\% & 42.8\% \\
+Video pairs (as CoRe) & \textbf{51.5\%} & 15.0\% & 33.5\% \\
+\bottomrule
+\end{tabular}
+\caption{Paper Figure 4, averages stated in the text.}
+\label{tab:paper-vlm-acc}
+\end{table}
+
+Per task (approximate, read from the bar chart), video labels were Correct about 47\% (Soccer), 61\% (Sweep Into),
+68\% (Drawer Open), 32\% (Button Press), 47\% (Dial Turn), 57\% (Hammer) and 48\% (Peg Insert) of the time. Note
+that \emph{even with Gemini, about a third of CoRe's video queries end in ``no preference''} and are dropped. On Button
+Press image queries are almost all ``no preference'' (about 98\%), which explains RL-VLM-F's 0\% there.
+
+\subsection{Is the learned reward any good? (paper Figures 5--6)}
+
+Along expert demonstrations of Peg Insert and Sweep Into, the paper plots each learned reward against the true task
+progress, and draws reward ``heat maps'' over object positions. CoRe's reward rises smoothly with progress and peaks
+at the goal; PrefVLM, RL-VLM-F and ERL-VLM are noisy or step-like. Averaged over the ten tasks, the rank correlation
+(Spearman $\rho$) between learned reward and progress is:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+ & PrefVLM & RL-VLM-F & ERL-VLM & RRM w/o importance & RRM & \textbf{CoRe} \\
+\midrule
+Spearman $\rho$ & 0.09 & 0.44 & 0.48 & 0.56 & 0.77 & \textbf{0.88} \\
+\bottomrule
+\end{tabular}
+\caption{Reward--progress correlation (paper \S4.3).}
+\end{table}
+
+\begin{simple}
+Spearman's $\rho$ asks ``when progress goes up, does the reward go up too?'', using only the order of the values.
+$\rho = 1$ means a perfectly increasing relationship, $\rho = 0$ means no relationship.
+\end{simple}
+
+\subsection{Real robot (paper Table 5)}
+
+Policies were trained in simulations rebuilt to match the real set-ups, then run on a UR5 arm \emph{without any
+fine-tuning}, 20 trials per task. Object poses come from Aruco markers seen by a RealSense depth camera; cloth and rope
+key points from colour detection.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccccc}
+\toprule
+ & \multicolumn{2}{c}{Drawer $\uparrow$} & \multicolumn{2}{c}{Dial $\uparrow$} & \multicolumn{2}{c}{Hammer $\uparrow$} & \multicolumn{2}{c}{Cloth error (cm) $\downarrow$} & \multicolumn{2}{c}{Rope (\%) $\uparrow$} \\
+Method & sim & real & sim & real & sim & real & sim & real & sim & real \\
+\midrule
+CLIP Score & 0 & 0 & 0 & 0 & 0 & 0 & 11.0 & 15.6 & 55 & 33 \\
+Eureka & 100 & 70 & 60 & 45 & 0 & 0 & 4.8 & 7.3 & 76 & 69 \\
+Text2Reward & 100 & 75 & 55 & 45 & 40 & 25 & 5.1 & 7.0 & 51 & 42 \\
+PrefVLM & 85 & 55 & 0 & 0 & 5 & 0 & 2.9 & 4.5 & 81 & 71 \\
+RL-VLM-F & 100 & 65 & 55 & 45 & 50 & 35 & 2.5 & 4.9 & 83 & 73 \\
+ERL-VLM & 100 & 80 & 0 & 0 & 0 & 0 & 4.2 & 5.2 & 81 & 53 \\
+\textbf{CoRe} & \textbf{100} & \textbf{90} & \textbf{75} & \textbf{70} & \textbf{90} & \textbf{80} & \textbf{2.1} & \textbf{3.2} & \textbf{90} & \textbf{84} \\
+\bottomrule
+\end{tabular}
+\caption{Paper Table 5: simulation (re-built to match the real set-up) and real-world results. CoRe is best on every
+task.}
+\label{tab:paper-real}
+\end{table}
+
+\subsection{Extra experiments in the appendix (paper Tables 9--11)}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Variant (Hammer) & Success (\%) & Cost (\$) \\
+\midrule
+FRM with GPT-4.1 mini & 54.0 & 0.06 \\
+FRM with GPT-5.4 & 54.7 & 0.53 \\
+RRM with Gemini 2.0 Flash & 49.3 & 0.31 \\
+RRM with Gemini 3 Flash & 62.6 & 1.88 \\
+CoRe (GPT-4.1 mini + Gemini 2.0 Flash) & 97.3 & 0.37 \\
+\bottomrule
+\end{tabular}
+\hspace{1em}
+\begin{tabular}{lcc}
+\toprule
+Labelling VLM & Sweep & Hammer \\
+\midrule
+Video-LLaVA-7B & fails & fails \\
+\textbf{Qwen3-VL-8B} & \textbf{84.0\%} & \textbf{88.7\%} \\
+Gemini 2.0 Flash & 97.3\% & 98.0\% \\
+\midrule
+\multicolumn{3}{l}{\emph{With a moving red distractor cube:}} \\
+Clear scene & 97.3\% & 98\% \\
+Noisy scene & 91.7\% & 96\% \\
+\bottomrule
+\end{tabular}
+\caption{Left: paper Table 9, stronger models help each module only a little, at much higher cost; combining the two
+modules helps far more. Right: paper Table 10 (open-source VLMs) and Table 11 (visual distractor).}
+\label{tab:paper-appendix}
+\end{table}
+
+\begin{ournote}{Why Table 10 matters for us}
+The paper itself ran CoRe with \textbf{Qwen3-VL-8B}, the open model we used, and got 84.0\% on Sweep Into and 88.7\% on
+Hammer, i.e.\ 13 and 9 points below Gemini. So the paper already tells us to expect somewhat lower numbers with Qwen.
+\end{ournote}
+
+\subsection{The paper's hyper-parameters (paper Tables 7 and 8)}
+\label{sec:paper-hyper}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Reward learning & MetaWorld & SoftGym \\
+\midrule
+Training steps & 500{,}000 & 15k (Cloth), 100k (Rope, Water) \\
+Initialise formal reward steps & 19{,}000 & 250 / 9{,}000 \\
+Random steps & 1{,}000 & 250 / 1{,}000 \\
+FRM update period $M$ & 25{,}000 & 2{,}500 / 25{,}000 \\
+VLM query period $N$ & 4{,}000 & 1{,}000 / 5{,}000 \\
+Queries per session $H$ & 20 & 10 \\
+Segment length & 20 & 3 \\
+Max feedback (labels) & 500 & 150 / 200 \\
+KL weight $\alpha$ & 5 & 5 \\
+Reward-model batch size & 32 & 8 \\
+\bottomrule
+\end{tabular}
+\hspace{1em}
+\begin{tabular}{lc}
+\toprule
+SAC (all MetaWorld tasks) & Value \\
+\midrule
+Layers $\times$ hidden units & 2 $\times$ 256 (code: 3 $\times$ 256) \\
+Learning rate & $3\times10^{-4}$ \\
+Batch size & 512 \\
+Initial temperature & 0.1 \\
+Critic target update period & 2 \\
+Optimiser, $(\beta_1,\beta_2)$ & Adam, (0.9, 0.999) \\
+Discount $\gamma$ & 0.99 \\
+Critic EMA $\tau$ & 0.005 \\
+\bottomrule
+\end{tabular}
+\caption{Left: paper Table 7. Right: paper Table 8 (``Others'' column). The released code's SAC networks have 3 hidden
+layers, not 2.}
+\label{tab:paper-hyper}
+\end{table}
+
+\subsection{The paper's own limitations}
+
+The authors say CoRe depends on repeated LLM/VLM calls (cost, and the models' biases or mistakes can leak into the
+reward), and that more varied, unstructured real-world settings are future work. In particular, \emph{the paper never
+tests a trained robot on object positions it was not trained on}: every MetaWorld result uses CoRe's one fixed layout.
+This gap is what our new-layout test (Section~\ref{sec:res-layouts}) looks at.

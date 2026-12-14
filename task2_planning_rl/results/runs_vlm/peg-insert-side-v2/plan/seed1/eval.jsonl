@@ -1,0 +1,10 @@
+{"step": 10000, "success_rate": 0.0, "trust": 0.5830093315972222, "critic_used": null, "hours": 0.3457329656018151, "labeled_feedback": 0, "rss_gb": 3.003348}
+{"step": 20000, "success_rate": 0.0, "trust": 0.5328255859375, "critic_used": 0.7626, "hours": 0.95675623635451, "labeled_feedback": 0, "rss_gb": 4.209204}
+{"step": 30000, "success_rate": 0.0, "trust": 0.5505541015625, "critic_used": 0.8217, "hours": 2.447051138944096, "labeled_feedback": 52, "rss_gb": 5.850728}
+{"step": 40000, "success_rate": 5.0, "trust": 0.4813912109375, "critic_used": 0.7628, "hours": 3.524640097088284, "labeled_feedback": 82, "rss_gb": 7.183016}
+{"step": 50000, "success_rate": 5.0, "trust": 0.469208203125, "critic_used": 0.7509, "hours": 4.846463981138335, "labeled_feedback": 128, "rss_gb": 8.57908}
+{"step": 60000, "success_rate": 0.0, "trust": 0.48195234375, "critic_used": 0.8361, "hours": 6.062852290868759, "labeled_feedback": 157, "rss_gb": 9.90312}
+{"step": 70000, "success_rate": 0.0, "trust": 0.492271875, "critic_used": 0.9407, "hours": 7.267349297735426, "labeled_feedback": 205, "rss_gb": 11.310216}
+{"step": 80000, "success_rate": 5.0, "trust": 0.49585078125, "critic_used": 0.7387, "hours": 8.445923047264417, "labeled_feedback": 238, "rss_gb": 12.652076}
+{"step": 90000, "success_rate": 5.0, "trust": 0.4862958984375, "critic_used": 0.825, "hours": 9.742411248154111, "labeled_feedback": 285, "rss_gb": 14.05002}
+{"step": 100000, "success_rate": 10.0, "trust": 0.48626796875, "critic_used": 0.9429, "hours": 10.604621973501311, "labeled_feedback": 315, "rss_gb": 15.37832}

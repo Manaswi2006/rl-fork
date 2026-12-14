@@ -1,0 +1,40 @@
+runs/stage500k/env_sparse/button_s1 env=metaworld_button-press-topdown-v2 seed=1 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/button_s1 env=metaworld_button-press-topdown-v2 seed=1 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/button_s2 env=metaworld_button-press-topdown-v2 seed=2 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/button_s2 env=metaworld_button-press-topdown-v2 seed=2 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/hammer_s0 env=metaworld_hammer-v2 seed=0 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/hammer_s0 env=metaworld_hammer-v2 seed=0 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/hammer_s1 env=metaworld_hammer-v2 seed=1 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/hammer_s1 env=metaworld_hammer-v2 seed=1 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/hammer_s2 env=metaworld_hammer-v2 seed=2 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/hammer_s2 env=metaworld_hammer-v2 seed=2 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/dial_s2 env=metaworld_dial-turn-v2 seed=2 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/dial_s2 env=metaworld_dial-turn-v2 seed=2 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/peg_s0 env=metaworld_peg-insert-side-v2 seed=0 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/peg_s0 env=metaworld_peg-insert-side-v2 seed=0 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/dial_s1 env=metaworld_dial-turn-v2 seed=1 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/peg_s2 env=metaworld_peg-insert-side-v2 seed=2 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/dial_s1 env=metaworld_dial-turn-v2 seed=1 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/peg_s2 env=metaworld_peg-insert-side-v2 seed=2 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/dial_s2 env=metaworld_dial-turn-v2 seed=2 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/peg_s0 env=metaworld_peg-insert-side-v2 seed=0 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/dial_s1 env=metaworld_dial-turn-v2 seed=1 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/peg_s2 env=metaworld_peg-insert-side-v2 seed=2 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/dial_s1 env=metaworld_dial-turn-v2 seed=1 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/dial_s1 env=metaworld_dial-turn-v2 seed=1 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/dial_s2 env=metaworld_dial-turn-v2 seed=2 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/dial_s2 env=metaworld_dial-turn-v2 seed=2 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/peg_s0 env=metaworld_peg-insert-side-v2 seed=0 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/peg_s0 env=metaworld_peg-insert-side-v2 seed=0 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_sparse/peg_s2 env=metaworld_peg-insert-side-v2 seed=2 method=env_sparse num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/env_dense/peg_s2 env=metaworld_peg-insert-side-v2 seed=2 method=env_dense num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50

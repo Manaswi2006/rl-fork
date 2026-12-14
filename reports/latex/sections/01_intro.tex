@@ -1,0 +1,69 @@
+\section{Introduction: what this report is about}
+\label{sec:intro}
+
+\subsection{The problem in one paragraph}
+
+In reinforcement learning a robot (the \emph{agent}) tries actions, sees what happens, and receives a number called
+the \emph{reward} after every step. Over many attempts it learns to choose actions that collect as much reward as
+possible. The reward is therefore the \emph{only} way we tell the robot what we want. If we write it badly, the robot
+learns the wrong thing. For example, if the reward for a hammering task only says ``the nail went in'', the robot may
+learn to push the nail in with the hammer's \emph{handle}: the number goes up, but the behaviour is not what we
+wanted. This is called \emph{reward hacking}.
+
+Writing good rewards by hand needs an expert and a lot of trial and error. The CoRe paper asks:
+\textbf{can we build a good reward automatically, using large AI models instead of a human expert?}
+
+\subsection{CoRe's answer in one paragraph}
+
+CoRe (``Combined Rewards'') splits the reward into two parts and adds them:
+\begin{enumerate}
+  \item \textbf{The formal reward} (made by the \emph{Formal Reward Module}, FRM). A large language model (LLM)
+  reads a short description of the task and of the robot's sensor readings and writes a Python function that
+  computes a reward, for example ``reward = how close the cube is to the hole''. This part is simple and reliable but
+  coarse.
+  \item \textbf{The residual reward} (made by the \emph{Residual Reward Module}, RRM). A vision-language model (VLM),
+  an AI that understands both pictures and text, watches pairs of short robot video clips and says which clip is
+  closer to finishing the task. A small neural network learns from these opinions to give a reward to any camera
+  image. This part fills in the fine details the code misses.
+\end{enumerate}
+The same VLM opinions are also used to \emph{choose} between different versions of the reward code. This is the
+paper's key trick, called \emph{Reward--Preference Alignment}.
+
+\subsection{What our project did (Task 1)}
+
+Our course project has two tasks. \textbf{Task 1}, the subject of this report, is to \emph{reproduce} CoRe: run the
+authors' official code on the paper's seven MetaWorld tasks and check whether we get the same numbers. Reproduction
+is the first step of any serious study: before improving a method, we must know that it works as claimed and
+understand its weak points. Task 2 builds on what Task 1 revealed: we propose a method that fixes the main weakness
+we found, and test it (Sections~\ref{sec:ours} and~\ref{sec:ours-results}).
+
+We ran all 7 tasks with 3 random seeds each (21 runs of 500{,}000 steps), measured success exactly as the paper
+does, and added one test the paper does not do: moving the objects to 100 new random positions.
+
+\subsection{How to read this report}
+
+\begin{itemize}
+  \item Section~\ref{sec:background} explains all the background from scratch: RL, the Soft Actor-Critic algorithm,
+  learning rewards from preferences, and the bits of probability we need (softmax, KL divergence).
+  \item Section~\ref{sec:core} explains CoRe's method, equation by equation, with worked numerical examples.
+  \item Section~\ref{sec:paper-results} gives \emph{all} of the paper's experiments and results.
+  \item Section~\ref{sec:why} explains why we did Task 1 and what questions it answers.
+  \item Section~\ref{sec:setup} describes exactly how we ran it, and every difference from the paper.
+  \item Section~\ref{sec:results} gives \emph{all} our results; Section~\ref{sec:discussion} explains them,
+  including the theory of why noisy labels hurt and why three seeds give large error bars.
+  \item Section~\ref{sec:ours} presents our solution, planning + RL, in two versions, with all equations and worked
+  examples; Section~\ref{sec:ours-results} gives all of its results against CoRe and a plain-RL baseline.
+  \item Section~\ref{sec:conclusion} sums up. The appendix has a glossary, a symbol table and the per-run numbers.
+\end{itemize}
+
+Three kinds of boxes appear throughout:
+\begin{simple}
+Blue boxes restate a hard idea in plain language.
+\end{simple}
+\begin{example}
+Green boxes work through an equation with small, concrete numbers.
+\end{example}
+\begin{ournote}{Orange boxes}
+Orange boxes are our own remarks: things the paper does not say, small mistakes in the paper, or how our runs
+differ.
+\end{ournote}

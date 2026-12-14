@@ -1,0 +1,9 @@
+{
+  "steps": 494500,
+  "labeled_feedback": 159,
+  "hours": 19.41134412076738,
+  "first_success_step": 15500,
+  "svm_on_step": null,
+  "frm_refine_failures": 4,
+  "continued_from": []
+}

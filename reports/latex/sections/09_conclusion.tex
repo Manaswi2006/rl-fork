@@ -1,0 +1,49 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\paragraph{What CoRe is.} A reward built from two parts: Python reward code written by an LLM, and an image-based
+reward network trained on a VLM's judgements of short videos. The VLM's labels are used twice, to train the network and
+to choose between versions of the code (Reward--Preference Alignment). The paper reports 99\% average success on
+seven MetaWorld tasks with only 500 labels and \$0.37 per run, beating all LLM- and VLM-based baselines, and good
+results on a real UR5 arm.
+
+\paragraph{What our reproduction found.}
+\begin{itemize}
+  \item \textbf{CoRe works with free, open models.} With Qwen3-VL-8B labels and a free Gemini model for the code, 17 of
+  21 runs solved their task, and Soccer, Drawer Open and Dial Turn match the paper exactly.
+  \item \textbf{It is less reliable than the paper reports}: 81\% against 99\% (83\% on the last 5 tests). The gap is
+  4 failed seeds on Sweep Into, Hammer and Peg Insert (and one late failure on Button Press), and across 21 runs it is
+  too large to be chance.
+  \item \textbf{Two differences from the paper probably explain most of it}: noisier labels (46--87\% agreement, more
+  than half dropped as ``can't tell'') and almost no reward-code refinement (12 of 80 on the server, because of the free
+  LLM quota). Our runs cannot separate the two.
+  \item \textbf{The learned reward helps even without refinement}: on Sweep Into and Dial Turn our mostly-unrefined
+  runs beat the paper's ``initial code alone'' ablation (67 vs 36, 100 vs 34.7).
+  \item \textbf{The trained robots do not generalise}: on 100 new object layouts success falls from 81\% to 37\%
+  (4--54\% on six of seven tasks), because the goal is hidden and training sees one scene only. The paper does not run
+  this test.
+\end{itemize}
+
+\paragraph{Our solution.} Task 1 gives us a working CoRe pipeline, honest baseline numbers with the models we can
+use, and one clear weakness: the skill is tied to one fixed layout. Our method (Task 2) trains on random layouts with
+the goal visible and adds AlphaZero-style planning: the robot imagines 16 futures of 10 moves in the simulator, scores
+them with CoRe's reward code plus a learned critic (used only while it agrees with the code, the \emph{gate}), and its
+policy learns to copy the plan.
+\begin{itemize}
+  \item On new layouts it reaches \textbf{70\%} average success with planning (52\% for the policy alone), against
+  37\% for CoRe's robots and 41\% for plain RL from zero, with 100k training steps instead of 500k.
+  \item Adding CoRe's VLM reward (Method 2) gives \textbf{71\%} (58\% alone). It helps clearly only on Button Press,
+  the task where Qwen's labels were most accurate (75\% $\to$ 92\% with planning).
+  \item Letting the search see the picture reward directly (Upgrade A, Button Press and Sweep Into) gives no clear
+  further gain: 87\% / 88\% and 44\% / 100\% (robot / with planning), within noise of Method 2.
+  \item It is ahead of CoRe on 5 of 7 tasks (Sweep Into 19 $\to$ 100\%, Soccer 16 $\to$ 83\%, Hammer 54 $\to$ 92\%),
+  level on Dial Turn, where the reward code itself misleads the planner, and fails like CoRe on Peg Insert.
+\end{itemize}
+
+\paragraph{Lessons for anyone reproducing an RL paper.}
+\begin{enumerate}
+  \item Check that the AI models a paper depends on still exist, and budget for API quotas before starting.
+  \item Report more than one final number: with all-or-nothing outcomes, also report the mean of the last few tests.
+  \item Use enough seeds; with 3, one failure is a 33-point swing.
+  \item Test outside the training conditions (here, new layouts); a fixed-scene benchmark can hide memorisation.
+\end{enumerate}

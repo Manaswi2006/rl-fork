@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "soccer-v2",
+  "seed": 2,
+  "steps": 500001,
+  "complete": true,
+  "hours": 19.634662196437517,
+  "first_success_step": 2000,
+  "svm_on_step": null,
+  "labeled_feedback": 289,
+  "peak_rss_gb": 24.6093,
+  "frm_refine_failures": 4,
+  "stop_reason": null
+}

@@ -1,0 +1,15 @@
+{"step": 10000, "success_rate": 0.0, "trust": null, "hours": 0.23009124139944712}
+{"step": 20000, "success_rate": 10.0, "trust": null, "hours": 12.948750168614918}
+{"step": 30000, "success_rate": 0.0, "trust": null, "hours": 13.338827516966395}
+{"step": 40000, "success_rate": 0.0, "trust": null, "hours": 13.746414290004306}
+{"step": 50000, "success_rate": 0.0, "trust": null, "hours": 14.28858179423544}
+{"step": 60000, "success_rate": 15.0, "trust": null, "hours": 14.673230136169328}
+{"step": 70000, "success_rate": 20.0, "trust": null, "hours": 15.035287588967217}
+{"step": 80000, "success_rate": 5.0, "trust": null, "hours": 16.801010264489385}
+{"step": 90000, "success_rate": 25.0, "trust": null, "hours": 17.20335611336761}
+{"step": 100000, "success_rate": 0.0, "trust": null, "hours": 17.618834582832125}
+{"step": 110000, "success_rate": 10.0, "trust": null, "hours": 18.02885431812869}
+{"step": 120000, "success_rate": 60.0, "trust": null, "hours": 18.46221815009912}
+{"step": 130000, "success_rate": 25.0, "trust": null, "hours": 18.860215258730783}
+{"step": 140000, "success_rate": 0.0, "trust": null, "hours": 19.137197791205512}
+{"step": 150000, "success_rate": 10.0, "trust": null, "hours": 19.319430477817853}

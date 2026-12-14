@@ -1,0 +1,60 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 234.8155975341797}
+{"step": 15500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 3, "total": 20, "rrm_acc": 1.0, "vlm_acc": 0.6666666666666666, "query_s": 106.69448804855347, "train_s": 3.908432722091675}
+{"step": 22000, "event": "saved", "labeled": 3}
+{"step": 24000, "event": "rrm_update", "labeled": 5, "total": 40, "rrm_acc": 1.0, "vlm_acc": 1.0, "query_s": 227.55479311943054, "train_s": 7.353447198867798}
+{"step": 25000, "event": "frm_refine", "improved": true}
+{"step": 28000, "event": "rrm_update", "labeled": 5, "total": 60, "rrm_acc": 1.0, "vlm_acc": 0.0, "query_s": 79.57714176177979, "train_s": 0.8055191040039062}
+{"step": 30000, "event": "saved", "labeled": 5}
+{"step": 32000, "event": "rrm_update", "labeled": 5, "total": 80, "rrm_acc": 1.0, "vlm_acc": 0.0, "query_s": 48.13063073158264, "train_s": 0.34896159172058105}
+{"step": 36000, "event": "rrm_update", "labeled": 9, "total": 100, "rrm_acc": 1.0, "vlm_acc": 0.75, "query_s": 74.78251338005066, "train_s": 0.5019357204437256}
+{"step": 40000, "event": "rrm_update", "labeled": 12, "total": 120, "rrm_acc": 1.0, "vlm_acc": 0.3333333333333333, "query_s": 172.6111032962799, "train_s": 1.2310385704040527}
+{"step": 44000, "event": "rrm_update", "labeled": 15, "total": 140, "rrm_acc": 0.9777777777777779, "vlm_acc": 1.0, "query_s": 233.12971925735474, "train_s": 2.942880392074585}
+{"step": 44500, "event": "saved", "labeled": 15}
+{"step": 48000, "event": "rrm_update", "labeled": 19, "total": 160, "rrm_acc": 0.9824561403508771, "vlm_acc": 0.5, "query_s": 361.08918356895447, "train_s": 6.11199688911438}
+{"step": 50000, "event": "frm_refine", "improved": true}
+{"step": 50500, "event": "saved", "labeled": 19}
+{"step": 52000, "event": "rrm_update", "labeled": 25, "total": 180, "rrm_acc": 0.9866666666666667, "vlm_acc": 1.0, "query_s": 246.8436086177826, "train_s": 1.5153515338897705}
+{"step": 56000, "event": "rrm_update", "labeled": 28, "total": 200, "rrm_acc": 0.9880952380952381, "vlm_acc": 1.0, "query_s": 211.01180362701416, "train_s": 2.6998307704925537}
+{"step": 60000, "event": "rrm_update", "labeled": 37, "total": 220, "rrm_acc": 0.9729729729729731, "vlm_acc": 0.7777777777777778, "query_s": 279.80089592933655, "train_s": 4.221721172332764}
+{"step": 60500, "event": "saved", "labeled": 37}
+{"step": 64000, "event": "rrm_update", "labeled": 48, "total": 240, "rrm_acc": 0.9791666666666666, "vlm_acc": 1.0, "query_s": 176.5948829650879, "train_s": 3.12433123588562}
+{"step": 68000, "event": "rrm_update", "labeled": 57, "total": 260, "rrm_acc": 0.9883040935672515, "vlm_acc": 0.8888888888888888, "query_s": 267.78148198127747, "train_s": 2.824178457260132}
+{"step": 72000, "event": "rrm_update", "labeled": 70, "total": 280, "rrm_acc": 1.0, "vlm_acc": 1.0, "query_s": 412.2631642818451, "train_s": 3.79718279838562}
+{"step": 72500, "event": "saved", "labeled": 70}
+{"step": 75000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 76000, "event": "rrm_update", "labeled": 80, "total": 300, "rrm_acc": 0.9875000000000002, "vlm_acc": 1.0, "query_s": 182.39965271949768, "train_s": 4.30459189414978}
+{"step": 80000, "event": "rrm_update", "labeled": 95, "total": 320, "rrm_acc": 0.9859649122807017, "vlm_acc": 0.8, "query_s": 663.893315076828, "train_s": 4.362257719039917}
+{"step": 81000, "event": "saved", "labeled": 95}
+{"step": 84000, "event": "rrm_update", "labeled": 110, "total": 340, "rrm_acc": 0.9757575757575757, "vlm_acc": 0.9333333333333333, "query_s": 376.8154721260071, "train_s": 5.71729302406311}
+{"step": 88000, "event": "rrm_update", "labeled": 120, "total": 360, "rrm_acc": 0.9583333333333334, "vlm_acc": 0.9, "query_s": 501.76665782928467, "train_s": 58.308727979660034}
+{"step": 88500, "event": "saved", "labeled": 120}
+{"step": 92000, "event": "rrm_update", "labeled": 130, "total": 380, "rrm_acc": 0.9641025641025641, "vlm_acc": 1.0, "query_s": 438.1994745731354, "train_s": 65.66591763496399}
+{"step": 96000, "event": "rrm_update", "labeled": 135, "total": 400, "rrm_acc": 0.9728395061728395, "vlm_acc": 1.0, "query_s": 133.54534578323364, "train_s": 39.25384783744812}
+{"step": 98500, "event": "saved", "labeled": 135}
+{"step": 100000, "event": "frm_refine_failed", "reason": "gemini-3.5-flash-lite: daily quota used up. Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, he"}
+{"step": 100000, "event": "rrm_update", "labeled": 141, "total": 420, "rrm_acc": 0.9716312056737588, "vlm_acc": 1.0, "query_s": 469.3660454750061, "train_s": 19.94814133644104}
+{"step": 104000, "event": "rrm_update", "labeled": 148, "total": 440, "rrm_acc": 0.9707207207207208, "vlm_acc": 1.0, "query_s": 395.47550773620605, "train_s": 8.498286247253418}
+{"step": 106500, "event": "saved", "labeled": 148}
+{"step": 108000, "event": "rrm_update", "labeled": 150, "total": 460, "rrm_acc": 0.98, "vlm_acc": 1.0, "query_s": 202.67089128494263, "train_s": 7.7983317375183105}
+{"step": 112000, "event": "rrm_update", "labeled": 151, "total": 480, "rrm_acc": 0.9801324503311258, "vlm_acc": 1.0, "query_s": 526.9556658267975, "train_s": 7.505977392196655}
+{"step": 116000, "event": "rrm_update", "labeled": 157, "total": 500, "rrm_acc": 0.9808917197452228, "vlm_acc": 0.8333333333333334, "query_s": 290.85676074028015, "train_s": 7.59607195854187}
+{"step": 116001, "event": "rrm_done", "labeled": 157}
+{"step": 116500, "event": "saved", "labeled": 157}
+{"step": 134500, "event": "saved", "labeled": 157}
+{"step": 152000, "event": "saved", "labeled": 157}
+{"step": 170500, "event": "saved", "labeled": 157}
+{"step": 190000, "event": "saved", "labeled": 157}
+{"step": 213000, "event": "saved", "labeled": 157}
+{"step": 237000, "event": "saved", "labeled": 157}
+{"step": 260500, "event": "saved", "labeled": 157}
+{"step": 284500, "event": "saved", "labeled": 157}
+{"step": 308500, "event": "saved", "labeled": 157}
+{"step": 332000, "event": "saved", "labeled": 157}
+{"step": 356000, "event": "saved", "labeled": 157}
+{"step": 380000, "event": "saved", "labeled": 157}
+{"step": 404000, "event": "saved", "labeled": 157}
+{"step": 428500, "event": "saved", "labeled": 157}
+{"step": 451000, "event": "saved", "labeled": 157}
+{"step": 475000, "event": "saved", "labeled": 157}
+{"step": 499000, "event": "saved", "labeled": 157}

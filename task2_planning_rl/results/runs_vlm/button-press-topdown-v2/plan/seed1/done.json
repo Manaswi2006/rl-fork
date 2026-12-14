@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "button-press-topdown-v2",
+  "seed": 1,
+  "steps": 100001,
+  "complete": true,
+  "hours": 9.506260553929542,
+  "first_success_step": 1500,
+  "svm_on_step": null,
+  "labeled_feedback": 251,
+  "peak_rss_gb": 4.57678,
+  "frm_refine_failures": 0,
+  "stop_reason": null
+}

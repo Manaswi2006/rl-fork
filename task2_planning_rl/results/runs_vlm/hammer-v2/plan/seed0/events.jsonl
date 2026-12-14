@@ -1,0 +1,23 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 293.2615280151367}
+{"step": 500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 13, "total": 20, "rrm_acc": 0.7692307692307693, "vlm_acc": 0.38461538461538464, "query_s": 330.5261125564575, "train_s": 9.445626974105835}
+{"step": 24000, "event": "rrm_update", "labeled": 22, "total": 40, "rrm_acc": 0.8030303030303031, "vlm_acc": 0.6666666666666666, "query_s": 488.3251111507416, "train_s": 15.9998300075531}
+{"step": 28000, "event": "rrm_update", "labeled": 31, "total": 60, "rrm_acc": 0.8279569892473119, "vlm_acc": 0.8888888888888888, "query_s": 1010.7309544086456, "train_s": 21.808501482009888}
+{"step": 32000, "event": "rrm_update", "labeled": 39, "total": 80, "rrm_acc": 0.8290598290598291, "vlm_acc": 0.25, "query_s": 903.9712820053101, "train_s": 28.901039361953735}
+{"step": 36000, "event": "rrm_update", "labeled": 44, "total": 100, "rrm_acc": 0.8787878787878788, "vlm_acc": 0.4, "query_s": 828.8690445423126, "train_s": 32.40812706947327}
+{"step": 40000, "event": "rrm_update", "labeled": 48, "total": 120, "rrm_acc": 0.9375, "vlm_acc": 0.5, "query_s": 368.6294696331024, "train_s": 35.645604372024536}
+{"step": 44000, "event": "rrm_update", "labeled": 52, "total": 140, "rrm_acc": 0.923076923076923, "vlm_acc": 0.25, "query_s": 604.3038623332977, "train_s": 36.409823179244995}
+{"step": 48000, "event": "rrm_update", "labeled": 63, "total": 160, "rrm_acc": 0.9417989417989417, "vlm_acc": 0.45454545454545453, "query_s": 785.3535063266754, "train_s": 44.03298211097717}
+{"step": 52000, "event": "rrm_update", "labeled": 70, "total": 180, "rrm_acc": 0.9333333333333332, "vlm_acc": 0.42857142857142855, "query_s": 166.6339304447174, "train_s": 49.412431955337524}
+{"step": 56000, "event": "rrm_update", "labeled": 74, "total": 200, "rrm_acc": 0.9594594594594595, "vlm_acc": 0.5, "query_s": 483.33105182647705, "train_s": 52.61483454704285}
+{"step": 60000, "event": "rrm_update", "labeled": 83, "total": 220, "rrm_acc": 0.9558232931726908, "vlm_acc": 0.7777777777777778, "query_s": 706.6336069107056, "train_s": 56.786187410354614}
+{"step": 64000, "event": "rrm_update", "labeled": 89, "total": 240, "rrm_acc": 0.9737827715355806, "vlm_acc": 0.5, "query_s": 486.7350103855133, "train_s": 45.89382529258728}
+{"step": 68000, "event": "rrm_update", "labeled": 98, "total": 260, "rrm_acc": 0.95578231292517, "vlm_acc": 0.5555555555555556, "query_s": 460.31086230278015, "train_s": 73.32460260391235}
+{"step": 72000, "event": "rrm_update", "labeled": 106, "total": 280, "rrm_acc": 0.9716981132075472, "vlm_acc": 0.375, "query_s": 340.0207176208496, "train_s": 68.15129232406616}
+{"step": 76000, "event": "rrm_update", "labeled": 108, "total": 300, "rrm_acc": 0.9783950617283951, "vlm_acc": 0.5, "query_s": 736.4617078304291, "train_s": 14.935293674468994}
+{"step": 80000, "event": "rrm_update", "labeled": 116, "total": 320, "rrm_acc": 0.9741379310344828, "vlm_acc": 0.5, "query_s": 563.4229023456573, "train_s": 23.34058713912964}
+{"step": 84000, "event": "rrm_update", "labeled": 124, "total": 340, "rrm_acc": 0.9704301075268816, "vlm_acc": 0.375, "query_s": 431.6263906955719, "train_s": 76.13127303123474}
+{"step": 88000, "event": "rrm_update", "labeled": 132, "total": 360, "rrm_acc": 0.9722222222222223, "vlm_acc": 0.5, "query_s": 213.72779440879822, "train_s": 27.462221145629883}
+{"step": 92000, "event": "rrm_update", "labeled": 138, "total": 380, "rrm_acc": 0.9710144927536232, "vlm_acc": 0.5, "query_s": 598.7032029628754, "train_s": 18.66241765022278}
+{"step": 96000, "event": "rrm_update", "labeled": 142, "total": 400, "rrm_acc": 0.971830985915493, "vlm_acc": 0.5, "query_s": 505.1376860141754, "train_s": 9.991626501083374}
+{"step": 100000, "event": "rrm_update", "labeled": 148, "total": 420, "rrm_acc": 0.9752252252252251, "vlm_acc": 0.3333333333333333, "query_s": 380.3940460681915, "train_s": 30.599401712417603}

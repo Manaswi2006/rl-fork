@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "dial-turn-v2",
+  "seed": 1,
+  "steps": 500001,
+  "complete": true,
+  "hours": 18.73144582980209,
+  "first_success_step": 8500,
+  "svm_on_step": null,
+  "labeled_feedback": 161,
+  "peak_rss_gb": 16.889364,
+  "frm_refine_failures": 4,
+  "stop_reason": null
+}

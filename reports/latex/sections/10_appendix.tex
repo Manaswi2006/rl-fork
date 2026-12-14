@@ -1,0 +1,125 @@
+\section{Glossary}
+\label{app:glossary}
+
+\begin{description}[style=nextline, leftmargin=1.2cm, font=\normalfont\bfseries]
+  \item[Agent / policy] The robot's decision maker; the policy $\pi$ maps a state to an action (or a distribution over
+  actions).
+  \item[Episode] One attempt at the task from the start position, 500 steps in MetaWorld.
+  \item[Reward / return] The per-step number; the return is their discounted sum (Equation~\eqref{eq:return}).
+  \item[MDP] Markov decision process: states, actions, transition probabilities, reward, discount.
+  \item[SAC] Soft Actor-Critic, an off-policy RL algorithm that maximises reward plus policy entropy.
+  \item[Replay buffer] Memory of past transitions used for off-policy training; ``relabelling'' recomputes their
+  rewards after the reward function changes.
+  \item[Preference label] A judge's answer to ``which of these two clips is better?''.
+  \item[Bradley--Terry model] Turns two scores into a probability that one is preferred (a softmax of the two).
+  \item[Ensemble] Several copies of a network trained separately and averaged.
+  \item[LLM / VLM] Large language model (text and code) / vision-language model (images and text).
+  \item[FR / FRM] Formal reward / Formal Reward Module: LLM-written reward code, chosen by Reward--Preference Alignment.
+  \item[RR / RRM] Residual reward / Residual Reward Module: an image-based reward network trained from VLM video
+  preferences and frame-importance weights.
+  \item[Reward--Preference Alignment] Choosing among candidate reward codes by how often they rank labelled clip pairs
+  the same way as the VLM (paper Eq.~2--3).
+  \item[Importance weights] The VLM's per-frame progress scores, interpolated and softmaxed into a distribution over
+  the frames of a clip.
+  \item[KL divergence] A measure of how far one probability distribution is from another (Equation~\eqref{eq:kl}).
+  \item[Softmax] Turns a list of numbers into probabilities that keep their order.
+  \item[Seed] The random-number starting point of a run; different seeds give different runs of the same method.
+  \item[Layout] Where the objects start in the scene. CoRe uses one fixed layout.
+  \item[Reward hacking] Getting a high reward without doing the intended task.
+  \item[Distribution shift] Testing on inputs unlike those seen in training.
+  \item[Spearman $\rho$] Rank correlation: do two quantities go up and down together?
+  \item[HTTP 429] The web error ``too many requests'': an API's usage limit has been reached.
+\end{description}
+
+\section{Symbols}
+\label{app:symbols}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+Symbol & Meaning \\
+\midrule
+$s_t, a_t, r_t$ & state, action and reward at time step $t$ \\
+$\gamma$ & discount factor (0.99) \\
+$\pi_\theta$ & policy (actor) with parameters $\theta$ \\
+$Q_{\phi_j}, Q_{\bar\phi_j}$ & critics and target critics in SAC \\
+$\alpha$ (SAC) & entropy temperature; (CoRe Eq.~5) weight of the KL term, 5 \\
+$\B, \D$ & replay buffer; preference buffer \\
+$\sigma^0, \sigma^1$ & two segments (clips) of 20 steps \\
+$y$, $y(0)$, $y(1)$ & preference label and its two entries \\
+$t_d$ (or $l_d$), $t_s$, $t_f$ & task description, state/action description, policy feedback \\
+$\hat r^{\,n}_k$, $\hat r^{\,n}_{\mathrm{best}}$ & $k$-th candidate reward code at search $n$; the chosen one \\
+$K$ & candidates per search (4) \\
+$F_c$, $F_p$ & task-completion score (Eq.~1); preference agreement (Eq.~3) \\
+$\hat R(\sigma)$ & total reward of a segment \\
+$I_s, I_d$ ($I_g$), $I^i_t$ & start image, goal image, frame $t$ of segment $i$ \\
+$W^i$ & importance weights of segment $i$ \\
+$\hat r_\psi$, $R^i_\psi$ & residual reward network; its rewards on the frames of segment $i$ \\
+$M, N, H$ & FRM period (25k), VLM period (4k), queries per session (20) \\
+$\beta$ & weight of the residual reward in the total (0.5 in the code) \\
+$q$, $\Delta$ & label agreement; reward gap between two segments (Section~\ref{sec:disc-noise}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Small problems in the paper}
+\label{app:paper-issues}
+
+Collected while reading, so that they are not repeated uncritically:
+\begin{itemize}
+  \item \textbf{Notation}: the policy is $\pi_\theta$ and $\pi_\phi$; the goal image is $I_d$ and $I_g$; the task
+  description is $t_d$ and $l_d$; $H$ is both the segment length and the number of queries per session; $k$ is both a
+  candidate index and a segment's start time; Figure~1 says ``N $\times$ candidates'' where the text uses $K$.
+  \item \textbf{Equations}: Eqs.~1--2 write ``max'' for $\arg\max$; Algorithm~1 has misplaced brackets in the stored
+  reward and uses $\D$ as a minibatch size.
+  \item \textbf{Unstated details}: the cross-entropy loss is not written out; how $R^i_\psi$ becomes a distribution for
+  the KL term (the code uses a softmax); how ``can't tell'' labels enter Eq.~3; how ``five reward searches'' fit with
+  $M = 25$k over 500k steps (the code stops after 100k); what ``Random Steps'' and ``Initialize Formal Reward Steps''
+  mean exactly.
+  \item \textbf{Text versus tables}: the text gives Env Sparse Hammer as 66.7, the table 60.7; ``Drawer Open depends on
+  ball position'' (there is no ball); CoRe is called best on all SoftGym tasks, but Env Sparse is better on Fold Cloth
+  and Env Dense on Pass Water; ``after one alignment'' quotes the FRM$^2$ numbers; Table 9 gives CoRe Hammer 97.3,
+  Tables 1 and 10 give 98.0; image labels beat video labels on Soccer and Pass Water although the text says video is
+  ``consistently'' better.
+  \item \textbf{Hyper-parameters}: Table 8 says 2 hidden layers for SAC; the released code uses 3.
+  \item \textbf{Model names}: the labelling VLM is Gemini 2.0 Flash in the text, cited through the Gemini 2.5 report;
+  the code's default is \texttt{gemini-2.5-flash-lite}.
+\end{itemize}
+
+\section{Where everything is}
+\label{app:files}
+
+\begin{itemize}
+  \item CoRe code and our changes: \nolinkurl{CoRe/} (fork \url{https://github.com/kanu2704/CoRe}, branch
+  \nolinkurl{psvm-kaggle}); training script \nolinkurl{CoRe/train_kaggle.py --mode core}; server launcher
+  \nolinkurl{CoRe/server/run_core.sh}; local VLM server \nolinkurl{CoRe/kaggle/vlm_server.py}.
+  \item Run folders, each with \nolinkurl{config.json}, \nolinkurl{eval.jsonl}, \nolinkurl{episodes.jsonl},
+  \nolinkurl{events.jsonl}, \nolinkurl{done.json} and the saved networks:
+  \begin{itemize}
+    \item the 20 server runs: \nolinkurl{server_runs/<task>/core/seed<k>/};
+    \item the Kaggle run: \nolinkurl{runs/peg-insert-side-v2/core/seed0/}.
+  \end{itemize}
+  \item Consolidated tables: \nolinkurl{coach_rl/results/core_full.md}; new-layout results:
+  \nolinkurl{coach_rl/results/core_layouts.json}, produced by \nolinkurl{coach_rl/eval_core.py}.
+  \item This report: \nolinkurl{report_task1/} (\nolinkurl{main.tex}, \nolinkurl{sections/}, figures from
+  \nolinkurl{make_figures.py}).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{core} H.~Ni, T.~Lu, Y.~Cai. CoRe: Combined Rewards with Vision-Language Model Feedback for Preference-Aligned
+Reinforcement Learning. ICML 2026 (PMLR 306). arXiv:2607.01721.
+\bibitem{haarnoja} T.~Haarnoja, A.~Zhou, P.~Abbeel, S.~Levine. Soft Actor-Critic: Off-Policy Maximum Entropy Deep
+Reinforcement Learning with a Stochastic Actor. ICML 2018.
+\bibitem{pebble} K.~Lee, L.~Smith, P.~Abbeel. PEBBLE: Feedback-Efficient Interactive Reinforcement Learning via
+Relabeling Experience and Unsupervised Pre-training. ICML 2021.
+\bibitem{christiano} P.~Christiano, J.~Leike, T.~Brown, M.~Martic, S.~Legg, D.~Amodei. Deep Reinforcement Learning from
+Human Preferences. NeurIPS 2017.
+\bibitem{eureka} Y.~J.~Ma et al. Eureka: Human-Level Reward Design via Coding Large Language Models. ICLR 2024.
+\bibitem{rlvlmf} Y.~Wang et al. RL-VLM-F: Reinforcement Learning from Vision Language Foundation Model Feedback.
+ICML 2024.
+\bibitem{metaworld} T.~Yu et al. Meta-World: A Benchmark and Evaluation for Multi-Task and Meta Reinforcement Learning.
+CoRL 2020.
+\bibitem{qwen} A.~Yang et al. Qwen3 Technical Report. arXiv:2505.09388, 2025.
+\bibitem{sutton} R.~S.~Sutton, A.~G.~Barto. Reinforcement Learning: An Introduction. MIT Press, 2018.
+\end{thebibliography}

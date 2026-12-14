@@ -1,0 +1,124 @@
+{
+ "episodes": 100,
+ "results": {
+  "button-press-topdown-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/button-press-topdown-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 0.0,
+    "random": 0.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/button-press-topdown-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 50.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/button-press-topdown-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 57.0
+   }
+  },
+  "dial-turn-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/dial-turn-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 53.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/dial-turn-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 29.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/dial-turn-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 29.0
+   }
+  },
+  "drawer-open-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/drawer-open-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 83.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/drawer-open-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 98.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/drawer-open-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 89.0
+   }
+  },
+  "hammer-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/hammer-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 0.0,
+    "random": 18.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/hammer-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 62.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/hammer-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 83.0
+   }
+  },
+  "peg-insert-side-v2": {
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/peg-insert-side-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 10.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/peg-insert-side-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 0.0,
+    "random": 0.0
+   },
+   "seed0": {
+    "source": "<local-home>/Downloads/runs/peg-insert-side-v2/core/seed0/models/actor_493500.pt",
+    "fixed": 100.0,
+    "random": 2.0
+   }
+  },
+  "soccer-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/soccer-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 15.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/soccer-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 11.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/soccer-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 23.0
+   }
+  },
+  "sweep-into-v2": {
+   "seed0": {
+    "source": "<local-home>/Downloads/server_runs/sweep-into-v2/core/seed0/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 35.0
+   },
+   "seed1": {
+    "source": "<local-home>/Downloads/server_runs/sweep-into-v2/core/seed1/models/actor_500001.pt",
+    "fixed": 0.0,
+    "random": 6.0
+   },
+   "seed2": {
+    "source": "<local-home>/Downloads/server_runs/sweep-into-v2/core/seed2/models/actor_500001.pt",
+    "fixed": 100.0,
+    "random": 15.0
+   }
+  }
+ }
+}

@@ -1,0 +1,12 @@
+runs/stage200k_fill/core/dial_s3 env=metaworld_dial-turn-v2 seed=3 method=core num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/outcome_sparse/dial_s3 env=metaworld_dial-turn-v2 seed=3 method=ext ext_name=outcome num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/rrm_only/dial_s3 env=metaworld_dial-turn-v2 seed=3 method=rrm_only num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/core/dial_s4 env=metaworld_dial-turn-v2 seed=4 method=core num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/outcome_sparse/dial_s4 env=metaworld_dial-turn-v2 seed=4 method=ext ext_name=outcome num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/rrm_only/dial_s4 env=metaworld_dial-turn-v2 seed=4 method=rrm_only num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/core/peg_s3 env=metaworld_peg-insert-side-v2 seed=3 method=core num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/outcome_sparse/peg_s3 env=metaworld_peg-insert-side-v2 seed=3 method=ext ext_name=outcome num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/rrm_only/peg_s3 env=metaworld_peg-insert-side-v2 seed=3 method=rrm_only num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/core/peg_s4 env=metaworld_peg-insert-side-v2 seed=4 method=core num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/outcome_sparse/peg_s4 env=metaworld_peg-insert-side-v2 seed=4 method=ext ext_name=outcome num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage200k_fill/rrm_only/peg_s4 env=metaworld_peg-insert-side-v2 seed=4 method=rrm_only num_train_steps=200000 replay_buffer_capacity=200000 num_final_eval_episodes=50

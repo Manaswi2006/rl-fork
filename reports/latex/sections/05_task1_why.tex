@@ -1,0 +1,52 @@
+\section{Task 1: why we reproduced CoRe}
+\label{sec:why}
+
+\subsection{What the course asked for}
+
+The course project brief asked for an application in robotics or LLMs ``with a clear use of reinforcement learning'',
+built on a paper from a top venue \emph{with open-source code} and a simulation environment. CoRe fits every point:
+\begin{itemize}
+  \item it is robot manipulation trained with an RL algorithm (SAC);
+  \item it runs in a simulator (MetaWorld, bundled with the code);
+  \item its code is public (\url{https://github.com/nihx9919/CoRe});
+  \item it appeared at ICML 2026.
+\end{itemize}
+The brief also asked us to \emph{extend} the paper with our own RL idea. Our project therefore has two parts:
+\textbf{Task 1}, reproduce CoRe on the tasks the paper reports; and \textbf{Task 2}, our own extension, which
+fixes the weakness Task 1 found (Sections~\ref{sec:ours}--\ref{sec:ours-results}).
+
+\subsection{Why reproduce first}
+
+\begin{enumerate}
+  \item \textbf{Trust.} Before building on a method, we need to know that it works when someone else runs it.
+  \item \textbf{A fair baseline.} Any improvement in Task 2 must be compared with CoRe \emph{as it runs for us}, with
+  the same simulator, hardware and AI models, not with numbers printed in the paper.
+  \item \textbf{The paper's AI models no longer exist in the same form.} The paper used Gemini 2.0 Flash for labels
+  and GPT-4.1 mini for code. Gemini 2.0 Flash was shut down on 1 June 2026, and GPT-4.1 mini is deprecated (shut-down
+  date 14 January 2027). So the paper's exact numbers cannot be reproduced by anyone; the only honest comparison is to
+  re-run CoRe with models we \emph{can} use and measure the gap.
+  \item \textbf{Finding weak points.} A reproduction shows where a method is fragile. Our plan was also to test the
+  trained robots on \emph{new object positions}, which the paper never does, because a method that only works in one
+  fixed scene is a limitation worth knowing about before designing an extension.
+\end{enumerate}
+
+\subsection{What was in scope}
+
+The paper reports 7 MetaWorld tasks, 3 SoftGym tasks and 5 real-robot tasks. We reproduced \textbf{all 7 MetaWorld
+tasks with 3 seeds each}, exactly the paper's MetaWorld protocol. We did not run:
+\begin{itemize}
+  \item SoftGym, which needs a separately compiled physics engine (PyFleX with CUDA, inside Docker);
+  \item the real-robot experiments (we have no UR5);
+  \item the other methods in the paper's tables (Eureka, RL-VLM-F, \dots), or the RRM-only ablation.
+\end{itemize}
+We first ran the three hardest tasks (Button Press, Hammer, Peg Insert) and then the other four (Soccer, Sweep Into,
+Drawer Open, Dial Turn).
+
+\subsection{The questions Task 1 answers}
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}]
+  \item Does CoRe reach the paper's success rates with the AI models available to us?
+  \item How good are the preference labels from an open VLM, measured against the simulator's ground truth?
+  \item How much does the reward-code refinement (FRM alignment) actually run, and does it matter?
+  \item Do the trained robots still succeed when the objects start in new places?
+\end{enumerate}

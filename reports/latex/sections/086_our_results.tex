@@ -1,0 +1,184 @@
+\section{Results of our methods}
+\label{sec:ours-results}
+
+All numbers are success rates (\%) on \emph{new random layouts} the robot never trained on, with the goal visible.
+Source: \texttt{coach\_rl/results/summary.md} and the run folders \texttt{coach\_rl/runs*/}. Hammer uses 5 seeds for
+RL from zero and for every version of Method 1; every other cell uses 3 seeds.
+
+\subsection{The main comparison}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+ & CoRe & RL from & Planner & Method 1, first & Method 1, & \textbf{Method 1} & \textbf{Method 2} \\
+Task & (Task 1) & zero & alone & version (no gate) & no critic & \textbf{(gate)} & \textbf{(+ VLM)} \\
+ & robot & robot & planning & robot / + plan & robot & robot / + plan & robot / + plan \\
+\midrule
+\textit{Reward} & \textit{FRM + VLM} & \textit{FRM} & \textit{FRM} & \textit{FRM} & \textit{FRM} & \textit{FRM} & \textit{FRM + VLM} \\
+\textit{Trained on} & \textit{one fixed layout} & \textit{random} & -- & \textit{random} & \textit{random} & \textit{random} & \textit{random} \\
+\textit{Goal visible} & \textit{no} & \textit{yes} & \textit{yes} & \textit{yes} & \textit{yes} & \textit{yes} & \textit{yes} \\
+\textit{Planning} & \textit{no} & \textit{no} & \textit{yes} & \textit{yes} & \textit{yes} & \textit{yes} & \textit{yes} \\
+\midrule
+Button Press & 36 & 12 & 65 & 0 / 0 & 59 & 59 / 75 & \textbf{81 / 92} \\
+Hammer & 54 & 50 & 65 & 85 / 92 & 56 & 83 / \textbf{92} & \textbf{92} / 87 \\
+Peg Insert & 4 & 0 & \textbf{15} & 2 / 3 & 0 & 3 / 5 & 2 / 2 \\
+Soccer & 16 & 26 & \textbf{95} & 44 / 58 & 50 & 47 / 83 & 46 / 82 \\
+Sweep Into & 19 & 39 & \textbf{100} & 50 / \textbf{100} & 44 & 40 / \textbf{100} & 45 / 97 \\
+Drawer Open & 90 & 98 & \textbf{100} & \textbf{100 / 100} & \textbf{100} & 96 / \textbf{100} & \textbf{100 / 100} \\
+Dial Turn & 37 & \textbf{59} & 0 & 40 / 38 & 11 & 38 / 38 & 42 / 37 \\
+\midrule
+\textbf{Average} & 37 & 41 & 63 & 46 / 56 & 46 & 52 / 70 & \textbf{58 / 71} \\
+\bottomrule
+\end{tabular}}
+\caption{Success on new layouts. FRM = CoRe's reward code; VLM = CoRe's picture reward trained on Qwen's preference
+labels. ``Robot'' = the trained policy alone on 100 new layouts; ``+ plan'' = with the planner
+on top, 20 new layouts. CoRe's robots are the 21 Task 1 robots (goal hidden, as trained). Training steps: CoRe 500k,
+RL from zero 150k, ours 100k. The first-version and no-critic numbers for Soccer and Sweep Into come from re-runs on a
+laptop.}
+\label{tab:ours-main}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/task2_vs_core.pdf}
+\caption{CoRe's Task 1 robots, RL from zero, and our two methods (with planning) on new layouts.}
+\label{fig:ours-vs-core}
+\end{figure}
+
+\paragraph{Which columns to compare.} The fair pairs use the same reward:
+\begin{itemize}
+  \item \textbf{FRM only}: RL from zero (41\%) vs Method 1 (52\% robot / 70\% with planning). Same reward, same
+  layouts, same visible goal; the difference is planning and the copy term.
+  \item \textbf{FRM + VLM}: CoRe (37\%) vs Method 2 (58\% / 71\%). Same two reward parts; Method 2 also trains on
+  random layouts with the goal visible and plans, so its gain over CoRe mixes these three changes. The cell that
+  would separate them, FRM + VLM with plain SAC on random layouts and no planning, was not run.
+\end{itemize}
+
+\paragraph{What the table shows.}
+\begin{itemize}
+  \item \textbf{Both methods beat CoRe on new layouts}: average 70--71\% with planning (52--58\% for the robot alone)
+  against CoRe's 37\%, with 100k training steps instead of 500k. They are ahead on 5 tasks, level on Dial Turn (38\%
+  vs 37\%), and both fail on Peg Insert (5\% vs 4\%).
+  \item \textbf{The biggest gains}: Sweep Into $19\to100\%$, Soccer $16\to83\%$, Hammer $54\to92\%$, Button Press
+  $36\to92\%$ (Method 2).
+  \item \textbf{Planning matters}: on Sweep Into the robot alone reaches only 40\%, but with planning 100\%; on Soccer
+  47\% $\to$ 83\%.
+  \item \textbf{RL from zero is not enough}: with the same reward and the same random layouts, plain SAC stays below
+  60\% on 6 of 7 tasks (average 41\%). So the gain comes from planning, not just from seeing the goal.
+  \item \textbf{The gate is needed}: without it (first version), Button Press collapses to 0\% because the
+  untrained critic pulled the search the wrong way. With the gate: 59\% / 75\%.
+  \item \textbf{The VLM reward helps only where its labels are good}: on Button Press (Qwen agreement 82\%) Method 2
+  improves the robot alone from 59\% to 81\% and with planning from 75\% to 92\%. On Hammer the robot alone improves
+  (83\% $\to$ 92\%) but planning adds nothing (87\%). On the other five tasks the two methods are within 5 points.
+\end{itemize}
+
+\subsection{Per seed}
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+ & \multicolumn{2}{c}{Method 1 (gate)} & \multicolumn{2}{c}{Method 2 (+ VLM)} \\
+Task & robot (seeds) & + plan (seeds) & robot (seeds) & + plan (seeds) \\
+\midrule
+Button Press & 59 (31, 82, 63) & 75 (45, 100, 80) & 81 (49, 95, 99) & 92 (80, 95, 100) \\
+Hammer & 83 (86, 85, 91, 73, 82) & 92 (100, 95, 90, 95, 80) & 92 (91, 93, 91) & 87 (90, 80, 90) \\
+Peg Insert & 3 (1, 0, 9) & 5 (15, 0, 0) & 2 (3, 3, 1) & 2 (0, 0, 5) \\
+Soccer & 47 (47, 53, 42) & 83 (85, 85, 80) & 46 (40, 45, 52) & 82 (80, 80, 85) \\
+Sweep Into & 40 (39, 46, 36) & 100 (100, 100, 100) & 45 (37, 54, 45) & 97 (90, 100, 100) \\
+Drawer Open & 96 (100, 100, 87) & 100 (100, 100, 100) & 100 (100, 100, 100) & 100 (100, 100, 100) \\
+Dial Turn & 38 (57, 11, 47) & 38 (85, 10, 20) & 42 (51, 23, 51) & 37 (35, 5, 70) \\
+\bottomrule
+\end{tabular}}
+\caption{Our two methods per seed (robot alone on 100 new layouts, with planning on 20). Hammer's Method 1 runs
+stopped at 91k steps.}
+\label{tab:ours-seeds}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Task & RL from zero (seeds) & Method 1 (gate) & Method 2 (+ VLM) \\
+\midrule
+Button Press & 12 (29, 5, 1) & 20k, 30k, 30k & 60k, 40k, 20k \\
+Hammer & 50 (1, 96, 78, 0, 76) & 40k, 30k, 60k, 60k, never & 30k, 50k, 70k \\
+Drawer Open & 98 (100, 100, 95) & 10k, 10k, 10k & 10k, 10k, 20k \\
+Soccer, Sweep Into, Dial Turn, Peg Insert & see Table~\ref{tab:ours-main} & never & never \\
+\bottomrule
+\end{tabular}}
+\caption{Left: the RL-from-zero baseline per seed. Right: training steps until the robot alone first passed 80\% on
+new layouts (``never'' = not within 100k steps).}
+\label{tab:ours-speed}
+\end{table}
+
+\subsection{Learning curves}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/task2_curves.png}
+\caption{Success of the robot alone on 20 new layouts during training (mean of 3 seeds, shaded: spread). Green: Method
+1 (gate). Purple: Method 2 (+ VLM). Orange: RL from zero. Dashed: the planner alone, without learning.}
+\label{fig:ours-curves}
+\end{figure}
+
+On Button Press and Hammer both methods pass the planner alone (65\%) within 20--40k steps, while RL from zero stays far
+below; on Drawer Open they are near 100\% from the start. On Soccer and Sweep Into the robot alone stays near 40--55\%,
+well below the planner alone (95--100\%): there the policy has not yet learned to copy the planner fully, so planning
+at test time is what brings the success up.
+
+\subsection{Why Dial Turn and Peg Insert fail}
+
+\begin{itemize}
+  \item \textbf{Dial Turn}: the planner alone scores 0\%. Following CoRe's reward code exactly leads away from turning
+  the dial, so planning on that reward cannot help, and RL from zero (59\%) does better. A planner is only as good as
+  the reward it plans with.
+  \item \textbf{Peg Insert}: everything is at or below 15\%, including the planner alone. Our reading: inserting a peg
+  needs a grasp and then a precise alignment over more than 10 moves, beyond the planner's horizon, and the critic
+  sees too few successes within 100k steps to fill the gap.
+\end{itemize}
+
+\subsection{Upgrade A}
+\label{sec:upgradeA-results}
+
+\input{sections/087_upgradeA}
+
+\subsection{Side experiment: the coach}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Task & Coach alone (no learning) & Critic decides when to copy & Always copy \\
+\midrule
+Button Press & 100 & 76 (98, 100, 29) & 100 (100, 100, 100) \\
+Hammer & 36 & 50 (74, 51, 25) & 35 (21, 42, 41) \\
+Peg Insert & 92 & 29 (23, 34, 29) & 32 (25, 35, 35) \\
+\bottomrule
+\end{tabular}
+\caption{The LLM-written coach on new layouts (robot alone, 100 layouts; runs stopped at 90--110k steps).}
+\label{tab:coach}
+\end{table}
+
+The coach shows the opposite problem to planning: where the coach is good (Peg Insert, 92\%), the robot copying it
+reaches only about 30\%, and where it is weak (Hammer, 36\%), copying it does not help. A hand-written-style controller is
+a brittle teacher, which is why we moved to planning with the reward code and a learned critic.
+
+\subsection{Limitations of our methods}
+
+\begin{itemize}
+  \item \textbf{The planner uses the true simulator} as its model of the world, as AlphaZero uses the true rules of
+  chess. A real robot would need a learned world model.
+  \item \textbf{Our robot sees the goal; CoRe's does not.} The RL-from-zero baseline also sees it and still loses on
+  4 tasks, so seeing the goal alone does not explain the gain.
+  \item \textbf{Compute}: every real move costs 160 imagined steps (16 plans $\times$ 10 steps).
+  \item \textbf{Method 2's reference pictures}: Qwen is shown CoRe's fixed-layout start and goal images while our
+  objects start elsewhere, which can confuse it on tasks where the goal's position matters (Peg Insert, Soccer).
+  \item \textbf{Seeds}: 3 per setting (5 on Hammer); differences of about 10 points can be noise.
+\end{itemize}

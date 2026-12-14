@@ -1,0 +1,14 @@
+{
+  "mode": "core",
+  "task": "peg-insert-side-v2",
+  "seed": 2,
+  "steps": 500001,
+  "complete": true,
+  "hours": 16.24515252828598,
+  "first_success_step": 156500,
+  "svm_on_step": null,
+  "labeled_feedback": 262,
+  "peak_rss_gb": 17.827116,
+  "frm_refine_failures": 3,
+  "stop_reason": null
+}

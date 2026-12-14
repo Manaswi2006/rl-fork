@@ -1,0 +1,10 @@
+{"step": 10000, "success_rate": 35.0, "trust": 0.5107458767361112, "critic_used": null, "hours": 0.25358568774329293, "labeled_feedback": 0, "rss_gb": 1.966452, "pictures_per_move": null}
+{"step": 20000, "success_rate": 80.0, "trust": 0.4479474609375, "critic_used": 0.3492, "hours": 0.5450479629304674, "labeled_feedback": 0, "rss_gb": 2.211148, "pictures_per_move": null}
+{"step": 30000, "success_rate": 75.0, "trust": 0.4201607421875, "critic_used": 0.6705, "hours": 1.4040871440039742, "labeled_feedback": 31, "rss_gb": 2.717444, "pictures_per_move": 2.669066906690669}
+{"step": 40000, "success_rate": 85.0, "trust": 0.488191796875, "critic_used": 0.8266, "hours": 2.169824598034223, "labeled_feedback": 55, "rss_gb": 2.971776, "pictures_per_move": 2.5886}
+{"step": 50000, "success_rate": 70.0, "trust": 0.5018197265625, "critic_used": 0.9621, "hours": 3.0782872031794652, "labeled_feedback": 93, "rss_gb": 3.243872, "pictures_per_move": 2.7312}
+{"step": 60000, "success_rate": 70.0, "trust": 0.4930513671875, "critic_used": 0.9824, "hours": 3.8725717906157175, "labeled_feedback": 114, "rss_gb": 3.490452, "pictures_per_move": 2.5217}
+{"step": 70000, "success_rate": 65.0, "trust": 0.486940234375, "critic_used": 0.975, "hours": 5.395853980316057, "labeled_feedback": 147, "rss_gb": 3.743496, "pictures_per_move": 2.7191}
+{"step": 80000, "success_rate": 75.0, "trust": 0.4813564453125, "critic_used": 0.9934, "hours": 6.689971118635602, "labeled_feedback": 171, "rss_gb": 3.99084, "pictures_per_move": 2.6327}
+{"step": 90000, "success_rate": 50.0, "trust": 0.4786259765625, "critic_used": 0.897, "hours": 7.65536313354969, "labeled_feedback": 204, "rss_gb": 4.25104, "pictures_per_move": 3.1416}
+{"step": 100000, "success_rate": 85.0, "trust": 0.4864626953125, "critic_used": 0.594, "hours": 8.580690223972002, "labeled_feedback": 227, "rss_gb": 4.509812, "pictures_per_move": 3.202}

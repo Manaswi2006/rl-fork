@@ -1,0 +1,102 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[hypertexnames=false]{hyperref}
+
+\definecolor{inkblue}{HTML}{2a78d6}
+\definecolor{inkorange}{HTML}{eb6834}
+\definecolor{inkgreen}{HTML}{1baf7a}
+\definecolor{softblue}{HTML}{eef4fc}
+\definecolor{softorange}{HTML}{fdf1ea}
+\definecolor{softgreen}{HTML}{e9f7f1}
+\definecolor{softgrey}{HTML}{f4f5f7}
+
+\hypersetup{colorlinks=true, linkcolor=inkblue, citecolor=inkblue, urlcolor=inkblue,
+  pdftitle={CoRe explained, our reproduction (Task 1) and our planning + RL solution}}
+
+% "In simple words" box after a hard idea, worked examples, and our own notes
+\newtcolorbox{simple}{colback=softblue, colframe=inkblue, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt,
+  top=4pt, bottom=4pt, fonttitle=\bfseries\small, title={In simple words}}
+\newtcolorbox{example}[1][]{colback=softgreen, colframe=inkgreen, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt,
+  top=4pt, bottom=4pt, fonttitle=\bfseries\small, title={Worked example#1}, breakable}
+\newtcolorbox{ournote}[1][]{colback=softorange, colframe=inkorange, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt,
+  top=4pt, bottom=4pt, fonttitle=\bfseries\small, title={#1}, breakable}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\captionsetup{font=small, labelfont=bf}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\I}{\mathbb{I}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\rbest}{\hat r^{\,n}_{\mathrm{best}}}
+\newcommand{\rprev}{\hat r^{\,n-1}_{\mathrm{best}}}
+
+\title{\textbf{CoRe, Explained Step by Step: Our Reproduction (Task 1)\\ and Our Planning + RL Solution}\\[4pt]
+\large Combined Rewards with Vision-Language Model Feedback (Ni, Lu and Cai, ICML 2026)}
+\author{IIIT Delhi Reinforcement Learning course project}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Teaching a robot with reinforcement learning (RL) needs a \emph{reward}: a number that says how well it is doing.
+Writing that number by hand is hard. CoRe builds the reward automatically from two parts: a piece of
+Python reward code written by a large language model (the \emph{formal} reward), and a small neural network trained
+from a vision-language model's opinions about short robot videos (the \emph{residual} reward). The paper reports 99\%
+average success on seven MetaWorld robot tasks.
+
+This report has two halves. The first half explains the paper from the ground up, with every equation and every
+step, assuming only school mathematics. The second half describes Task 1 of our project: why we reproduced CoRe,
+exactly how we ran it (21 training runs of 500{,}000 steps each), and every result we obtained. Our runs reach 81\%
+average final success (17 of 21 runs solve their task), three tasks match the paper exactly, and the trained robots
+fail when objects are moved to new places (4--54\% on 100 new layouts for six of the seven tasks). We explain the
+likely reasons for each difference.
+
+Finally, we propose a solution to that weakness: train on random layouts with the goal visible, and add
+AlphaZero-style planning (the robot imagines short futures in the simulator, scores them with CoRe's reward code and
+a learned critic, and its policy learns to copy the plan). We give two versions, with and without CoRe's VLM reward.
+On the same kind of new layouts they reach 70--71\% average success with planning (52--58\% for the policy alone),
+against 37\% for CoRe's robots and 41\% for plain RL from zero, using 100{,}000 training steps.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_intro}
+\input{sections/02_background}
+\input{sections/03_core_method}
+\input{sections/04_paper_results}
+\input{sections/05_task1_why}
+\input{sections/06_setup}
+\input{sections/07_results}
+\input{sections/08_discussion}
+\input{sections/085_our_method}
+\input{sections/086_our_results}
+\input{sections/09_conclusion}
+
+\appendix
+\input{sections/10_appendix}
+
+\end{document}

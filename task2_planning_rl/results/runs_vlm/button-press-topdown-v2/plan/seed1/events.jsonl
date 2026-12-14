@@ -1,0 +1,23 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 264.9695873260498}
+{"step": 1500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 14, "total": 20, "rrm_acc": 0.9523809523809524, "vlm_acc": 0.7857142857142857, "query_s": 314.0812118053436, "train_s": 7.693241119384766}
+{"step": 24000, "event": "rrm_update", "labeled": 27, "total": 40, "rrm_acc": 0.9876543209876543, "vlm_acc": 0.8461538461538461, "query_s": 762.8180339336395, "train_s": 11.785542726516724}
+{"step": 28000, "event": "rrm_update", "labeled": 38, "total": 60, "rrm_acc": 0.9736842105263158, "vlm_acc": 0.9090909090909091, "query_s": 404.40732169151306, "train_s": 6.405709743499756}
+{"step": 32000, "event": "rrm_update", "labeled": 52, "total": 80, "rrm_acc": 0.9871794871794872, "vlm_acc": 0.9285714285714286, "query_s": 391.5599946975708, "train_s": 2.286017894744873}
+{"step": 36000, "event": "rrm_update", "labeled": 66, "total": 100, "rrm_acc": 0.9747474747474748, "vlm_acc": 0.7857142857142857, "query_s": 855.7424437999725, "train_s": 32.88187336921692}
+{"step": 40000, "event": "rrm_update", "labeled": 84, "total": 120, "rrm_acc": 0.9801587301587302, "vlm_acc": 0.7777777777777778, "query_s": 805.1584033966064, "train_s": 4.182878732681274}
+{"step": 44000, "event": "rrm_update", "labeled": 92, "total": 140, "rrm_acc": 0.9782608695652174, "vlm_acc": 0.875, "query_s": 271.31039905548096, "train_s": 4.4070398807525635}
+{"step": 48000, "event": "rrm_update", "labeled": 105, "total": 160, "rrm_acc": 0.9873015873015873, "vlm_acc": 0.9230769230769231, "query_s": 678.2374000549316, "train_s": 17.76429772377014}
+{"step": 52000, "event": "rrm_update", "labeled": 111, "total": 180, "rrm_acc": 0.990990990990991, "vlm_acc": 0.8333333333333334, "query_s": 623.5217225551605, "train_s": 7.196271181106567}
+{"step": 56000, "event": "rrm_update", "labeled": 123, "total": 200, "rrm_acc": 0.9945799457994579, "vlm_acc": 0.8333333333333334, "query_s": 180.1760129928589, "train_s": 6.032669305801392}
+{"step": 60000, "event": "rrm_update", "labeled": 137, "total": 220, "rrm_acc": 0.9902676399026764, "vlm_acc": 0.7857142857142857, "query_s": 677.4781608581543, "train_s": 7.259384870529175}
+{"step": 64000, "event": "rrm_update", "labeled": 147, "total": 240, "rrm_acc": 0.9931972789115647, "vlm_acc": 0.9, "query_s": 539.6670877933502, "train_s": 8.709774494171143}
+{"step": 68000, "event": "rrm_update", "labeled": 160, "total": 260, "rrm_acc": 0.9833333333333334, "vlm_acc": 0.6923076923076923, "query_s": 151.7773311138153, "train_s": 7.399676322937012}
+{"step": 72000, "event": "rrm_update", "labeled": 170, "total": 280, "rrm_acc": 0.9882352941176471, "vlm_acc": 0.7, "query_s": 589.756297826767, "train_s": 9.286206007003784}
+{"step": 76000, "event": "rrm_update", "labeled": 180, "total": 300, "rrm_acc": 0.9962962962962963, "vlm_acc": 1.0, "query_s": 495.40411472320557, "train_s": 9.79540753364563}
+{"step": 80000, "event": "rrm_update", "labeled": 190, "total": 320, "rrm_acc": 0.9894736842105263, "vlm_acc": 0.8, "query_s": 290.90689873695374, "train_s": 11.028308153152466}
+{"step": 84000, "event": "rrm_update", "labeled": 202, "total": 340, "rrm_acc": 0.9851485148514851, "vlm_acc": 0.75, "query_s": 474.6335258483887, "train_s": 10.95219898223877}
+{"step": 88000, "event": "rrm_update", "labeled": 217, "total": 360, "rrm_acc": 0.9846390168970814, "vlm_acc": 0.8666666666666667, "query_s": 520.1711871623993, "train_s": 11.494231462478638}
+{"step": 92000, "event": "rrm_update", "labeled": 228, "total": 380, "rrm_acc": 0.9839181286549707, "vlm_acc": 0.9090909090909091, "query_s": 339.0904891490936, "train_s": 11.871323108673096}
+{"step": 96000, "event": "rrm_update", "labeled": 238, "total": 400, "rrm_acc": 0.9831932773109244, "vlm_acc": 0.9, "query_s": 299.0356066226959, "train_s": 12.023614883422852}
+{"step": 100000, "event": "rrm_update", "labeled": 251, "total": 420, "rrm_acc": 0.9840637450199203, "vlm_acc": 0.9230769230769231, "query_s": 589.7304472923279, "train_s": 11.77573823928833}

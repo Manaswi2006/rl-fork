@@ -1,0 +1,4 @@
+runs/stage500k/core/button_s0 env=metaworld_button-press-topdown-v2 seed=0 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/button_s0 env=metaworld_button-press-topdown-v2 seed=0 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/button_s1 env=metaworld_button-press-topdown-v2 seed=1 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/button_s1 env=metaworld_button-press-topdown-v2 seed=1 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50

@@ -1,0 +1,160 @@
+\section{How we ran Task 1}
+\label{sec:setup}
+
+\subsection{The experiments}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+ID & Experiment & Answers \\
+\midrule
+E1 & \textbf{Main reproduction.} Full CoRe (FRM + RRM, refinement on) on the 7 MetaWorld tasks $\times$ seeds 0, 1, 2:
+21 runs of 500{,}000 steps, with the paper's schedule. & Q1 \\
+E2 & \textbf{Label quality.} During E1, every labelling session compares the VLM's answers with the simulator's own
+preference; we report how often they agree, and how many labels survive. & Q2 \\
+E3 & \textbf{Refinement accounting.} During E1, we log every FRM alignment: whether the LLM call succeeded and whether
+the new code was accepted. & Q3 \\
+E4 & \textbf{New layouts.} The 21 final robots from E1 are each tested on the fixed layout (5 episodes) and on 100 new
+random layouts. & Q4 \\
+\bottomrule
+\end{tabularx}
+\caption{The four Task 1 experiments. E2 and E3 are measurements taken inside the E1 runs.}
+\label{tab:experiments}
+\end{table}
+
+\subsection{What we kept exactly as in the paper}
+
+We ran CoRe's own algorithm with all of the paper's MetaWorld settings (Tables~\ref{tab:paper-hyper}
+and~\ref{tab:timeline}):
+
+\begin{itemize}
+  \item the same 7 tasks, CoRe's bundled (modified) MetaWorld, seeds 0--2, 500{,}000 steps (1{,}000 episodes of 500
+  steps);
+  \item SAC with CoRe's configuration: discount 0.99, initial temperature 0.1 (learned, target entropy $-4$),
+  learning rates $3\times10^{-4}$ (temperature $10^{-4}$), batch 512, $\tau = 0.005$, target update every 2 steps,
+  3 hidden layers of 256, one update per environment step, replay buffer of 200{,}000 transitions;
+  \item 1{,}000 random steps, then the formal reward alone until 20{,}000 steps;
+  \item 20 VLM queries every 4{,}000 steps from step 20{,}000, at most 500 queries (25 sessions, the last at 116{,}000);
+  \item segments of 20 frames, 3 frames per clip sent to the VLM, $300\times300$ images, CoRe's two-stage prompt and
+  start/goal images, ``can't tell'' answers dropped;
+  \item a 3-member CNN reward ensemble, KL weight 5, the reward mix $0.5\cdot\mathrm{FR} + 0.5\cdot\mathrm{RR}$;
+  \item CoRe's pre-generated initial reward code for each task, and FRM alignment at 25k, 50k, 75k and 100k steps with
+  4 candidates each, accepted only if it agrees with more labels;
+  \item evaluation every 10{,}000 steps: 10 episodes with the deterministic policy; an episode succeeds if MetaWorld's
+  \texttt{success} flag is ever true.
+\end{itemize}
+
+\subsection{What we had to change, and why}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l l X X}
+\toprule
+ & Paper & Ours & Why \\
+\midrule
+VLM for labels & Gemini 2.0 Flash & \textbf{Qwen3-VL-8B-Instruct}, run locally (one Kaggle run: Qwen3-VL-4B) &
+Gemini 2.0 Flash no longer exists; the free Gemini quota (a few hundred requests a day) is far below the $\sim$1{,}000
+calls one run needs; Qwen is free and unlimited; and it is the open VLM the paper itself tested (Table 10). \\
+LLM for code & GPT-4.1 mini & \textbf{Gemini 3.5 Flash-Lite} (free tier) & OpenAI has no free tier, and GPT-4.1 mini is
+being retired. \\
+Refinements & 4 per run & \textbf{12 of 80} ran on the server; 4 of 4 on Kaggle & The free Gemini daily quota ran out
+(HTTP 429). We changed the code to keep the current reward and continue, instead of stopping the run. \\
+Training script & \texttt{train\_CoRe.py} & \texttt{train\_kaggle.py} & Same steps in the same order, but frames are
+stored as lossless PNG files (the original keeps $\sim$73\,GB of images in memory per run), and replay images are
+dropped after the last label session (nothing reads them afterwards). \\
+Answer parsing & original & fixed & The original check read an answer like ``\texttt{\#decision\#: B \dots A: [...]}''
+as A. \\
+Software & torch 1.13.1 & torch 2.5.1 & The original environment file pins incompatible versions. \\
+Rendering & GPU & CPU (Mesa) on the server & Drawing images on the H100 while training on it slowed a run to $\sim$17
+seconds per step. \\
+\bottomrule
+\end{tabularx}
+\caption{Every difference between our runs and the paper's.}
+\label{tab:deviations}
+\end{table}
+
+\begin{ournote}{About the model names}
+The paper's text names \textbf{Gemini 2.0 Flash} as the labelling VLM. The released code's default is
+\texttt{gemini-2.5-flash-lite}. Our earlier project notes called the paper's VLM ``Gemini 2.5 Flash-Lite''; that is
+the code default, not what the paper reports.
+\end{ournote}
+
+\subsection{How the VLM was served}
+
+On the server, one Qwen3-VL-8B (16-bit weights, Hugging Face \texttt{transformers}) ran per GPU job as a small
+local web service that speaks the same request format as the Gemini/OpenAI APIs, so CoRe's labelling code needed only a
+different address. All runs in the job shared it (up to 16 requests batched together; each run sent 4 queries in
+parallel). Decoding was greedy (temperature 0), as in CoRe. Loading the model took about 3 minutes.
+
+\subsection{Hardware and run times}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+ & IIIT Delhi GPU server & Kaggle \\
+\midrule
+Runs & 20 (all tasks, seeds 0--2, except Peg seed 0) & 1 (Peg Insert seed 0) \\
+Hardware & 2$\times$ NVIDIA H100 (about 95\,GB each), 64 CPU cores, 503\,GB RAM; jobs through a GPU scheduler & 2$\times$ T4 (16\,GB), 12-hour session limit \\
+Grouping & 8 runs (Button, Hammer, Peg 1--2) in one job on one H100; 12 runs (Soccer, Sweep, Drawer, Dial) in a second job & one run \\
+VLM & Qwen3-VL-8B, 16-bit & Qwen3-VL-4B (8B does not fit a T4 in 16-bit) \\
+Time per run & 14.4--15.1\,h (Button), 16.8--17.3\,h (Hammer), 16.3\,h (Peg), 18.5--19.7\,h (Soccer, Sweep, Drawer, Dial) & 11.1\,h; stopped at 493{,}500 steps by the session limit \\
+Time per label session & 4.5--6 min (8-run job); 11--13 min (12-run job, one shared Qwen) & 14 min \\
+\bottomrule
+\end{tabularx}
+\caption{Where and how long the 21 runs ran. The paper reports 2.15\,h per run on its own hardware; ours are much
+longer mainly because many runs shared one GPU and one VLM, and images were drawn on the CPU.}
+\label{tab:hardware}
+\end{table}
+
+\subsection{How we measure: every metric defined}
+\label{sec:metrics}
+
+\paragraph{Success rate of one evaluation.} At an evaluation point, the policy plays $E$ test episodes without
+exploration noise. With $\mathrm{succ}_e = 1$ if the success flag was ever true in episode $e$,
+\begin{equation}
+  \mathrm{SR} = \frac{100\%}{E}\sum_{e=1}^{E} \mathrm{succ}_e .
+\end{equation}
+During training $E = 10$, every 10{,}000 steps (50 evaluations per run).
+
+\paragraph{Final success (the paper's format).} The success rate at the last evaluation (500k steps; 490k for the
+Kaggle run), averaged over the 3 seeds. We re-checked each final robot with 5 extra episodes on the fixed layout
+(experiment E4); for all 21 runs this gives the same value.
+
+\paragraph{Mean of the last 5 tests.} For a steadier number, the average of the evaluations at 460k--500k
+(450k--490k for the Kaggle run): $\frac{1}{5}\sum_{j=46}^{50}\mathrm{SR}_j$.
+
+\paragraph{Last 50 training episodes.} The fraction of the final 50 training episodes (which include exploration noise)
+that succeeded.
+
+\paragraph{``Solved''.} A run counts as solved if its mean of the last 5 tests is at least 80\%.
+
+\paragraph{Label agreement.} For each kept label, the simulator provides its own ``rational'' answer: the clip with the
+larger sum of MetaWorld's dense reward. For labelling session $k$, let $n_k$ be the number of labels it added and
+$a_k$ the fraction of them equal to the rational answer. The agreement of a run is the label-weighted average
+\begin{equation}
+  \text{Agreement} = \frac{\sum_k n_k\, a_k}{\sum_k n_k}.
+\end{equation}
+50\% is what a coin flip would score.
+
+\paragraph{Labels kept.} Out of the 500 queries per run, the number that were not ``can't tell'' ($-1$) and therefore
+entered training.
+
+\paragraph{Refinements that ran.} Out of the 4 planned FRM alignments (25k, 50k, 75k, 100k), the number whose LLM call
+succeeded (whether or not the new code was then accepted).
+
+\subsection{The new-layout test (E4), step by step}
+\label{sec:layout-method}
+
+\begin{enumerate}
+  \item Load each run's final policy network (step 500{,}000; 493{,}500 for the Kaggle run).
+  \item Play 5 episodes on CoRe's own fixed layout, as a check that the robot is the one we think it is.
+  \item Restore MetaWorld's \emph{original} random start ranges, which CoRe's task files comment out. For example
+  the peg starts anywhere in $x\in[0.0, 0.2]$, $y\in[0.5,0.7]$ and the box in $x\in[-0.35,-0.25]$, $y\in[0.4,0.7]$;
+  the hammer in $x\in[-0.1,0.1]$, $y\in[0.4,0.5]$; the button box in $x\in[-0.1,0.1]$, $y\in[0.8,0.9]$
+  (heights kept at CoRe's values).
+  \item Draw 100 layouts with a fixed random seed (99), so every robot sees exactly the same 100 layouts.
+  \item Play one episode per layout with the deterministic policy, keeping the goal hidden from the robot as in
+  training. Success is counted as above.
+\end{enumerate}

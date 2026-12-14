@@ -1,0 +1,44 @@
+{
+ "hammer-v2": {
+  "success": 65.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "button-press-topdown-v2": {
+  "success": 65.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "peg-insert-side-v2": {
+  "success": 15.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "soccer-v2": {
+  "success": 95.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "sweep-into-v2": {
+  "success": 100.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "drawer-open-v2": {
+  "success": 100.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ },
+ "dial-turn-v2": {
+  "success": 0.0,
+  "episodes": 20,
+  "horizon": 10,
+  "samples": 16
+ }
+}

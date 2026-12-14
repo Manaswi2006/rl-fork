@@ -1,0 +1,9 @@
+{"step": 10000, "success_rate": 0.0, "trust": 0.26569791666666664, "critic_used": null, "hours": 0.5533841910627153}
+{"step": 20000, "success_rate": 15.0, "trust": 0.2317458984375, "critic_used": 0.8758, "hours": 1.1631791171762678}
+{"step": 30000, "success_rate": 20.0, "trust": 0.2461703125, "critic_used": 0.9543, "hours": 1.775560027493371}
+{"step": 40000, "success_rate": 10.0, "trust": 0.22042421875, "critic_used": 1.0, "hours": 2.3990467380152807}
+{"step": 50000, "success_rate": 25.0, "trust": 0.2104015625, "critic_used": 1.0, "hours": 3.034784577488899}
+{"step": 60000, "success_rate": 25.0, "trust": 0.21178125, "critic_used": 1.0, "hours": 3.668014741341273}
+{"step": 70000, "success_rate": 25.0, "trust": 0.217151171875, "critic_used": 1.0, "hours": 4.181335536638896}
+{"step": 80000, "success_rate": 30.0, "trust": 0.2179740234375, "critic_used": 1.0, "hours": 4.460979380806287}
+{"step": 90000, "success_rate": 15.0, "trust": 0.2150359375, "critic_used": 1.0, "hours": 4.753140752779113}

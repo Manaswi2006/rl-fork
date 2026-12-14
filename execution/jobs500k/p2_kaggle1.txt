@@ -1,0 +1,3 @@
+runs/stage500k/core/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/peg_s1 env=metaworld_peg-insert-side-v2 seed=1 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/dial_s0 env=metaworld_dial-turn-v2 seed=0 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50

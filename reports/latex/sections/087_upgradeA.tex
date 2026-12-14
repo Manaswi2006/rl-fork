@@ -1,0 +1,31 @@
+Upgrade A ran on Button Press and Sweep Into (3 seeds each, 100k steps; every run finished). It is Method 2 with the
+picture reward added inside the search (Section~\ref{sec:m2}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llll}
+\toprule
+Task & Method 1 (gate) & Method 2 (+ VLM) & \textbf{Method 2 + Upgrade A} \\
+ & robot / + plan & robot / + plan & \textbf{robot / + plan} \\
+\midrule
+Button Press & 59 / 75 & 81 / 92 & \textbf{87} / 88 \\
+ & & (49, 95, 99) / (80, 95, 100) & (92, 97, 73) / (90, 100, 75) \\
+Sweep Into & 40 / 100 & 45 / 97 & 44 / \textbf{100} \\
+ & & (37, 54, 45) / (90, 100, 100) & (39, 45, 47) / (100, 100, 100) \\
+\bottomrule
+\end{tabular}
+\caption{Upgrade A on new layouts (robot alone on 100 layouts, with planning on 20; seeds in brackets). Source: each
+run's \texttt{summary.json} in \texttt{\textasciitilde/runs\_vlm\_a} on the server.}
+\label{tab:upgradeA}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Button Press}: the robot alone goes from 81\% to 87\%, while with planning it goes from 92\% to 88\%.
+  Both changes are within the noise of 3 seeds (seed 2 alone moves each average by about 8 points).
+  \item \textbf{Sweep Into}: unchanged for the robot alone (45\% vs 44\%); with planning it is 100\% on every seed, as in
+  Method 1.
+  \item \textbf{Verdict}: letting the search see the picture reward directly gives \emph{no clear gain} over Method 2,
+  where the picture reward reaches the search only through the critic. This supports Method 2's design: the critic
+  already carries the picture reward's information, so drawing pictures during the search (about 4 per move) costs
+  time without adding much.
+\end{itemize}

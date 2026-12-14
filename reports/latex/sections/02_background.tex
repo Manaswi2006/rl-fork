@@ -1,0 +1,315 @@
+\section{Background, from the ground up}
+\label{sec:background}
+
+This section explains every idea CoRe is built on. Nothing here is new; it is the standard material, written so that
+the CoRe section can be read without looking anything up.
+
+\subsection{Reinforcement learning in plain words}
+
+Imagine teaching a dog a trick with treats. The dog tries something, you give a treat (or not), and over time the dog
+repeats whatever earned treats. Reinforcement learning is the same loop, with a robot instead of a dog and a number
+instead of a treat:
+\begin{enumerate}
+  \item The robot looks at the world. What it sees is the \textbf{state} $s_t$ (for example the position of its hand
+  and of a cube, as a list of numbers). The subscript $t$ is the time step: $t = 0, 1, 2, \dots$
+  \item It chooses an \textbf{action} $a_t$ (for example ``move the hand 1\,cm to the left and close the gripper a
+  little'').
+  \item The world changes to a new state $s_{t+1}$, and the robot receives a \textbf{reward} $r_t$, a single number.
+  \item Repeat. One full attempt, from the starting position until a time limit, is an \textbf{episode}. In MetaWorld
+  an episode is 500 steps long.
+\end{enumerate}
+The robot's decision rule is its \textbf{policy} $\pi$: given a state, it says which action to take. Learning means
+improving the policy so that the rewards it collects add up to as much as possible.
+
+\subsection{The formal model: a Markov decision process}
+
+Mathematically, the world is a \emph{Markov decision process} (MDP), a tuple
+\begin{equation}
+  \mathcal{M} = (\mathcal{S}, \mathcal{A}, P, r, \gamma),
+\end{equation}
+where
+\begin{itemize}
+  \item $\mathcal S$ is the set of all possible states and $\mathcal A$ the set of all possible actions;
+  \item $P(s_{t+1} \mid s_t, a_t)$ is the probability of landing in state $s_{t+1}$ after taking action $a_t$ in state
+  $s_t$ (the physics of the world);
+  \item $r(s_t, a_t)$ is the reward function;
+  \item $\gamma \in [0,1)$ is the \emph{discount factor}. CoRe uses $\gamma = 0.99$.
+\end{itemize}
+``Markov'' means the next state depends only on the current state and action, not on the whole history.
+
+A stochastic policy $\pi(a \mid s)$ gives a probability for each action in each state. Running the policy produces a
+\textbf{trajectory} $\tau = (s_0, a_0, r_0, s_1, a_1, r_1, \dots)$. The quantity the robot tries to make large is the
+\textbf{discounted return}
+\begin{equation}
+  G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \dots = \sum_{k=0}^{\infty} \gamma^k\, r_{t+k}.
+  \label{eq:return}
+\end{equation}
+
+\begin{simple}
+The return adds up all future rewards, but each step further into the future counts a little less (multiplied by
+another $\gamma$). With $\gamma = 0.99$, a reward 100 steps away counts $0.99^{100} \approx 0.37$ times as much as a
+reward now. This makes the robot prefer reaching the goal sooner, and keeps the sum finite.
+\end{simple}
+
+\begin{example}
+Suppose the rewards from now on are $r_t = 0$, $r_{t+1} = 0$, $r_{t+2} = 1$, and then 0 forever, with
+$\gamma = 0.99$. Then $G_t = 0 + 0.99 \times 0 + 0.99^2 \times 1 = 0.9801$. If the same reward came one step earlier,
+$G_t$ would be $0.99$: getting there faster is worth more.
+\end{example}
+
+\paragraph{Value functions.} Two functions measure how good things are under a policy $\pi$:
+\begin{align}
+  V^\pi(s) &= \E_\pi\left[\, G_t \mid s_t = s \,\right], \\
+  Q^\pi(s,a) &= \E_\pi\left[\, G_t \mid s_t = s,\ a_t = a \,\right].
+\end{align}
+$V^\pi(s)$ is the expected return when starting in $s$ and following $\pi$; $Q^\pi(s,a)$ is the expected return
+when starting in $s$, taking action $a$ first, and following $\pi$ afterwards. ($\E$ means ``average over all the
+randomness''.) They satisfy the \textbf{Bellman equation}, which says ``value now = reward now + discounted value
+next'':
+\begin{equation}
+  Q^\pi(s,a) = r(s,a) + \gamma\, \E_{s' \sim P(\cdot\mid s,a),\ a' \sim \pi(\cdot \mid s')}\left[ Q^\pi(s', a') \right].
+  \label{eq:bellman}
+\end{equation}
+Most deep-RL algorithms, including the one CoRe uses, learn $Q$ with a neural network by trying to make both sides
+of Equation~\eqref{eq:bellman} equal.
+
+\subsection{Off-policy learning and the replay buffer}
+
+An \emph{off-policy} algorithm can learn from experience collected by older versions of the policy. Every transition
+$(s_t, a_t, r_t, s_{t+1})$ is stored in a big memory called the \textbf{replay buffer} $\B$, and training repeatedly
+samples random mini-batches from it. This reuses each experience many times, which matters for robots because
+experience is slow to collect.
+
+A useful consequence for CoRe: because rewards are stored next to the transitions, \emph{if the reward function
+changes, we can recompute (``relabel'') the stored rewards} and keep using all the old experience. CoRe relabels the
+whole buffer every time its reward changes.
+
+\subsection{Soft Actor-Critic (SAC), the learner inside CoRe}
+\label{sec:sac}
+
+CoRe trains the robot with Soft Actor-Critic \cite{haarnoja} (SAC), exactly as the earlier methods PEBBLE and
+RL-VLM-F do. The CoRe paper does not write the SAC equations; we give the standard ones, matching CoRe's code
+(\texttt{agent/sac.py}).
+
+\paragraph{The idea: reward plus curiosity.} SAC maximises the return \emph{plus a bonus for acting randomly}:
+\begin{equation}
+  J(\pi) = \sum_t \E_{(s_t,a_t)\sim\pi}\Big[\, r(s_t,a_t) + \alpha\, \mathcal{H}\big(\pi(\cdot \mid s_t)\big) \Big],
+  \qquad \mathcal{H}(\pi(\cdot\mid s)) = -\E_{a\sim\pi}\left[\log \pi(a\mid s)\right].
+\end{equation}
+$\mathcal H$ is the \emph{entropy} of the policy: large when the policy spreads its probability over many actions,
+small when it always does the same thing. The \emph{temperature} $\alpha > 0$ sets how much exploration is worth.
+(Do not confuse this $\alpha$ with CoRe's KL weight, also called $\alpha$ in the paper.)
+
+\paragraph{The networks.} SAC keeps five networks:
+\begin{itemize}
+  \item an \textbf{actor} $\pi_\theta(a \mid s)$: given the state, it outputs the mean and spread of a Gaussian, an
+  action is sampled from it and squashed with $\tanh$ into $[-1, 1]$;
+  \item two \textbf{critics} $Q_{\phi_1}, Q_{\phi_2}$, each estimating $Q(s,a)$ (two critics reduce over-estimation);
+  \item two slowly-moving \textbf{target critics} $Q_{\bar\phi_1}, Q_{\bar\phi_2}$, copies of the critics used to
+  compute stable training targets.
+\end{itemize}
+In CoRe's code each network is a multilayer perceptron with 3 hidden layers of 256 units (the paper's Table~8 says 2
+layers; see Section~\ref{sec:paper-hyper}).
+
+\paragraph{Step 1: critic update.} For a mini-batch of transitions $(s, a, r, s')$ from the replay buffer, sample a
+fresh next action $a' \sim \pi_\theta(\cdot \mid s')$ and build the target
+\begin{equation}
+  y = r + \gamma\,(1 - d)\Big[\min_{j=1,2} Q_{\bar\phi_j}(s', a') - \alpha \log \pi_\theta(a' \mid s')\Big],
+  \label{eq:sac-target}
+\end{equation}
+where $d = 1$ if $s'$ ends the episode and $0$ otherwise. Each critic is trained to match the target:
+\begin{equation}
+  \mathcal{L}_{\text{critic}}(\phi_j) = \E_{(s,a,r,s')\sim\B}\Big[\big(Q_{\phi_j}(s,a) - y\big)^2\Big], \quad j = 1, 2.
+\end{equation}
+
+\begin{simple}
+The critic is told: ``your guess for this state and action should equal the reward you just got, plus 0.99 times
+what you think comes next (taking the more pessimistic of your two guesses), plus a small bonus for how random the
+next action is''. This is the Bellman equation~\eqref{eq:bellman} with an exploration bonus added.
+\end{simple}
+
+\begin{example}
+Let $r = 0.2$, $\gamma = 0.99$, $d = 0$, the two target critics say $Q_{\bar\phi_1}(s',a') = 3.0$ and
+$Q_{\bar\phi_2}(s',a') = 2.8$, the temperature is $\alpha = 0.1$ and $\log \pi_\theta(a'\mid s') = -1.5$. Then
+$y = 0.2 + 0.99\,[\,2.8 - 0.1\times(-1.5)\,] = 0.2 + 0.99 \times 2.95 = 3.1205$. If the critic currently predicts
+$Q_{\phi_1}(s,a) = 2.9$, its squared error is $(2.9 - 3.1205)^2 \approx 0.0486$, and gradient descent nudges the
+prediction upwards.
+\end{example}
+
+\paragraph{Step 2: actor update.} The actor is changed to choose actions the critics like, while staying random:
+\begin{equation}
+  \mathcal{L}_{\text{actor}}(\theta) = \E_{s\sim\B,\ a\sim\pi_\theta(\cdot\mid s)}
+  \Big[\alpha \log \pi_\theta(a\mid s) - \min_{j=1,2} Q_{\phi_j}(s,a)\Big].
+\end{equation}
+Minimising this pushes $Q$ up (good actions) and $\log\pi$ down (more randomness). The gradient flows through the
+sampled action thanks to the \emph{reparameterisation trick}: $a = \tanh(\mu_\theta(s) + \sigma_\theta(s)\,\epsilon)$
+with $\epsilon \sim \mathcal N(0, I)$.
+
+\paragraph{Step 3: temperature update.} $\alpha$ is learned so that the policy's entropy stays near a target
+$\bar{\mathcal H}$ (CoRe's code uses $\bar{\mathcal H} = -\dim(\mathcal A) = -4$):
+\begin{equation}
+  \mathcal{L}(\alpha) = \E_{s\sim\B,\ a\sim\pi_\theta}\Big[-\alpha\big(\log\pi_\theta(a\mid s) + \bar{\mathcal H}\big)\Big].
+\end{equation}
+If the policy becomes too predictable, $\alpha$ grows and exploration is rewarded more; if it is too random,
+$\alpha$ shrinks.
+
+\paragraph{Step 4: target networks.} Every 2 updates the target critics move a little towards the critics
+(\emph{exponential moving average}, rate $\tau = 0.005$):
+\begin{equation}
+  \bar\phi_j \leftarrow \tau\, \phi_j + (1-\tau)\, \bar\phi_j .
+\end{equation}
+
+In CoRe one such update (steps 1--4) happens after every environment step, with mini-batches of 512 transitions.
+
+\subsection{Why rewards are hard: sparse, dense and hacked rewards}
+\label{sec:reward-problem}
+
+\begin{itemize}
+  \item A \textbf{sparse} reward is 1 when the task succeeds and 0 otherwise. It is honest but almost never non-zero
+  at the start, so the robot gets no signal until it succeeds by luck. In the CoRe paper the sparse reward reaches 0\%
+  on Peg Insert.
+  \item A \textbf{dense} reward gives feedback at every step, e.g.\ ``minus the distance between the peg and the
+  hole''. It guides learning, but someone has to design it carefully. MetaWorld ships hand-designed dense rewards; the
+  CoRe paper calls them ``Env Dense'' (or ``Human'').
+  \item \textbf{Reward hacking} happens when the robot finds a way to make the number large without doing the task.
+  The CoRe paper's example is Hammer: a reward that only measures ``nail went in'' can be maximised by hitting the
+  nail with the hammer's handle.
+\end{itemize}
+
+\subsection{Learning a reward from preferences}
+\label{sec:pbrl}
+
+\emph{Preference-based RL} replaces the hand-written reward with a \emph{learned} one. Instead of asking ``what is
+the reward of this state?'', which is hard to answer, we show a judge two short pieces of robot behaviour and ask the
+easier question ``which one is better?''.
+
+\paragraph{Segments and labels.} A \textbf{segment} is a short window of an episode,
+\[ \sigma = \{(s_k, a_k), \dots, (s_{k+H}, a_{k+H})\}, \]
+where $H$ is the segment length (CoRe uses 20 steps). For a pair
+of segments $(\sigma^0, \sigma^1)$ the judge returns a label $y$: $(1,0)$ if $\sigma^0$ is better, $(0,1)$ if
+$\sigma^1$ is better, $(0.5, 0.5)$ for ``equal''. We write $y(0)$ and $y(1)$ for its two entries.
+
+\paragraph{The Bradley--Terry model.} A reward network $\hat r_\psi$ (parameters $\psi$) gives every step a score.
+The model assumes the judge prefers the segment with the larger total score, but not always: the probability is a
+\emph{softmax} of the totals,
+\begin{equation}
+  P_\psi\big[\sigma^1 \succ \sigma^0\big] =
+  \frac{\exp\big(\sum_t \hat r_\psi(s^1_t, a^1_t)\big)}
+       {\exp\big(\sum_t \hat r_\psi(s^0_t, a^0_t)\big) + \exp\big(\sum_t \hat r_\psi(s^1_t, a^1_t)\big)} .
+  \label{eq:bt}
+\end{equation}
+Here $\sigma^1 \succ \sigma^0$ means ``$\sigma^1$ is preferred to $\sigma^0$''. If both totals are equal the
+probability is $0.5$; the bigger the gap, the closer to 0 or 1.
+
+\paragraph{The cross-entropy loss.} The network is trained so that these probabilities match the judge's labels:
+\begin{equation}
+  \mathcal{L}^{\text{Reward}}(\psi) = -\E_{(\sigma^0,\sigma^1,y)\sim\D}
+  \Big[\, y(0)\log P_\psi[\sigma^0 \succ \sigma^1] + y(1)\log P_\psi[\sigma^1 \succ \sigma^0] \Big],
+  \label{eq:ce}
+\end{equation}
+where $\D$ is the \emph{preference buffer} holding all labelled pairs collected so far.
+
+\begin{ournote}{Note}
+The CoRe paper only names this loss (``the cross-entropy loss \dots{} (Lee et al., 2021)''); it does not print it.
+Equations~\eqref{eq:bt}--\eqref{eq:ce} are the standard PEBBLE form, and CoRe's code computes exactly this (it sums
+the predicted rewards over each segment and applies a softmax cross-entropy). In CoRe the reward network looks at
+\emph{images} $I_t$ instead of $(s_t, a_t)$.
+\end{ournote}
+
+\begin{example}
+Say the network gives segment $\sigma^0$ per-step rewards summing to $1.0$ and $\sigma^1$ summing to $2.0$. Then
+$P[\sigma^1 \succ \sigma^0] = e^{2}/(e^{1} + e^{2}) = 7.389/(2.718 + 7.389) \approx 0.731$. If the judge said
+$\sigma^1$ is better ($y = (0,1)$), the loss is $-\log 0.731 \approx 0.313$. If the judge said $\sigma^0$ is better,
+the loss is $-\log(1 - 0.731) = -\log 0.269 \approx 1.313$: a much bigger loss, and the gradient pushes
+$\sigma^0$'s rewards up and $\sigma^1$'s down.
+\end{example}
+
+\paragraph{Ensembles and PEBBLE.} PEBBLE \cite{pebble} trains several reward networks (an \emph{ensemble}; CoRe uses
+3) on different shuffles of the data and averages them, which makes the reward less noisy. It also relabels the
+replay buffer after each reward update, and starts with a phase of ``unsupervised pre-training'' (exploring for
+novelty). CoRe keeps the ensemble and the relabelling, but \emph{skips} the unsupervised pre-training because its
+code reward already gives a useful signal from the start.
+
+\paragraph{The catch.} Preference learning needs many labels; with human judges this is slow and costly. That is why
+recent methods ask an AI model to be the judge.
+
+\subsection{Large AI models as reward designers and judges}
+\label{sec:llm-vlm}
+
+\begin{itemize}
+  \item A \textbf{large language model} (LLM, e.g.\ GPT-4.1 mini or Gemini) reads and writes text, including
+  computer code. \textbf{Eureka} \cite{eureka} uses an LLM to write a Python reward function from the
+  environment's source code, trains a policy with it, shows the LLM the results, and asks for a better version
+  (``reward reflection''). Text2Reward is similar but uses human feedback for the improvement step.
+  \item A \textbf{vision-language model} (VLM, e.g.\ Gemini Flash or Qwen-VL) reads images and text together.
+  \textbf{RL-VLM-F} \cite{rlvlmf} shows a VLM two images and the task description and asks which image is closer
+  to the goal; those answers become preference labels for Equation~\eqref{eq:ce}.
+  \item \textbf{CLIP-score} methods use the similarity between an image and the task text directly as the reward.
+\end{itemize}
+CoRe combines the first two ideas, and changes both in important ways (Section~\ref{sec:core}).
+
+\subsection{Two tools from probability: softmax and KL divergence}
+\label{sec:softmax-kl}
+
+\paragraph{Softmax.} Turns any list of numbers $z_1, \dots, z_n$ into probabilities (positive, summing to 1), keeping
+their order:
+\begin{equation}
+  \operatorname{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j=1}^{n} e^{z_j}} .
+\end{equation}
+\begin{example}
+$z = (0.3, 0.6, 1.0)$: $e^{z} = (1.350, 1.822, 2.718)$, sum $= 5.890$, so
+$\operatorname{softmax}(z) \approx (0.229, 0.309, 0.462)$. The largest input gets the largest share.
+\end{example}
+
+\paragraph{KL divergence.} Measures how different a distribution $Q$ is from a target distribution $P$ (both over
+the same $n$ items):
+\begin{equation}
+  D_{KL}(P \,\|\, Q) = \sum_{i=1}^{n} P_i \log \frac{P_i}{Q_i}.
+  \label{eq:kl}
+\end{equation}
+It is 0 exactly when $Q = P$ and positive otherwise. It is not symmetric: $D_{KL}(P\|Q) \neq D_{KL}(Q\|P)$ in
+general.
+\begin{example}
+$P = (0.2, 0.3, 0.5)$ and $Q = (1/3, 1/3, 1/3)$:
+$D_{KL} = 0.2\ln 0.6 + 0.3\ln 0.9 + 0.5\ln 1.5 = -0.102 - 0.032 + 0.203 = 0.069$.
+For $Q = P$ the value would be exactly 0.
+\end{example}
+
+\subsection{MetaWorld and the seven tasks}
+\label{sec:metaworld}
+
+MetaWorld \cite{metaworld} is a simulator (built on the MuJoCo physics engine) of a Sawyer robot arm doing table-top
+tasks. CoRe uses seven of them:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+Task & Goal (paper, App.~A.1) & Task text given to the AI models (paper, Table 6) \\
+\midrule
+Soccer & kick the ball into the goal & ``to move the soccer ball into the goal.'' \\
+Sweep Into & sweep a green puck (cube) into a hole & ``to minimize the distance between the green cube and the hole.'' \\
+Drawer Open & pull the green drawer out & ``to open the drawer.'' \\
+Button Press & press the red button down from the top (a spring pushes it back) & ``to press the red button down completely from top to bottom'' \\
+Dial Turn & rotate a dial 180$^\circ$ counter-clockwise & ``to turn the red line to the bottom of the dial'' \\
+Hammer & grasp the hammer and drive in the grey nail, with the head, not the handle & ``to hammer the grey nail completely in with a red hammer'' \\
+Peg Insert & grasp the green peg and insert it sideways into the hole & ``to insert the green peg into the hole of the red block'' \\
+\bottomrule
+\end{tabularx}
+\caption{The seven MetaWorld tasks used by CoRe and by our Task 1.}
+\label{tab:tasks}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{State} (what the policy sees): a 39-number vector with the hand position, gripper opening, the
+  positions and orientations (quaternions) of the objects, and the goal position. In CoRe's setup the goal entries are
+  hidden (set to zero), so the robot never ``sees'' the goal.
+  \item \textbf{Action}: 4 numbers in $[-1,1]$: how far to move the hand in $x, y, z$, and the gripper torque.
+  \item \textbf{Images} (what the reward model and the VLM see): $300\times300$ colour renders. CoRe makes the robot
+  arm \emph{transparent}, moves the camera close to the objects, and starts the hand near the objects, so the VLM is
+  not distracted by the arm.
+  \item \textbf{Success}: MetaWorld reports a yes/no \texttt{success} flag at every step (for example ``the peg is
+  within a small distance of the hole's target''). An episode counts as successful if the flag is ever true.
+  \item \textbf{Layouts}: normal MetaWorld places the objects at random positions each episode. CoRe's task files
+  pin \emph{one fixed layout}: the objects start in the same place every time.
+\end{itemize}

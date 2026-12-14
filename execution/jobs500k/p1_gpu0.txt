@@ -1,0 +1,6 @@
+runs/stage500k/core/button_s2 env=metaworld_button-press-topdown-v2 seed=2 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/button_s2 env=metaworld_button-press-topdown-v2 seed=2 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/core/hammer_s0 env=metaworld_hammer-v2 seed=0 method=core num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/outcome_sparse/hammer_s0 env=metaworld_hammer-v2 seed=0 method=ext ext_name=outcome num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/button_s2 env=metaworld_button-press-topdown-v2 seed=2 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50
+runs/stage500k/rrm_only/hammer_s0 env=metaworld_hammer-v2 seed=0 method=rrm_only num_train_steps=500000 replay_buffer_capacity=200000 num_final_eval_episodes=50

@@ -1,0 +1,23 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 243.79706382751465}
+{"step": 1500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 14, "total": 20, "rrm_acc": 0.9523809523809524, "vlm_acc": 0.7857142857142857, "query_s": 224.73231720924377, "train_s": 7.408273220062256}
+{"step": 24000, "event": "rrm_update", "labeled": 28, "total": 40, "rrm_acc": 1.0, "vlm_acc": 0.8571428571428571, "query_s": 189.38679885864258, "train_s": 6.493253469467163}
+{"step": 28000, "event": "rrm_update", "labeled": 42, "total": 60, "rrm_acc": 0.9761904761904762, "vlm_acc": 0.8571428571428571, "query_s": 159.62168884277344, "train_s": 2.3586392402648926}
+{"step": 32000, "event": "rrm_update", "labeled": 55, "total": 80, "rrm_acc": 0.9818181818181818, "vlm_acc": 0.9230769230769231, "query_s": 106.62223315238953, "train_s": 2.7712807655334473}
+{"step": 36000, "event": "rrm_update", "labeled": 69, "total": 100, "rrm_acc": 0.9758454106280193, "vlm_acc": 0.8571428571428571, "query_s": 191.9693295955658, "train_s": 35.75326991081238}
+{"step": 40000, "event": "rrm_update", "labeled": 80, "total": 120, "rrm_acc": 0.9708333333333333, "vlm_acc": 0.9090909090909091, "query_s": 176.09182262420654, "train_s": 39.18094515800476}
+{"step": 44000, "event": "rrm_update", "labeled": 94, "total": 140, "rrm_acc": 0.975177304964539, "vlm_acc": 0.9285714285714286, "query_s": 231.14157795906067, "train_s": 12.293622732162476}
+{"step": 48000, "event": "rrm_update", "labeled": 106, "total": 160, "rrm_acc": 0.9842767295597484, "vlm_acc": 0.8333333333333334, "query_s": 110.44963526725769, "train_s": 13.875591516494751}
+{"step": 52000, "event": "rrm_update", "labeled": 117, "total": 180, "rrm_acc": 0.9743589743589743, "vlm_acc": 0.7272727272727273, "query_s": 229.83549976348877, "train_s": 24.604907751083374}
+{"step": 56000, "event": "rrm_update", "labeled": 128, "total": 200, "rrm_acc": 0.9713541666666666, "vlm_acc": 0.8181818181818182, "query_s": 134.16387844085693, "train_s": 26.184587478637695}
+{"step": 60000, "event": "rrm_update", "labeled": 140, "total": 220, "rrm_acc": 0.9738095238095238, "vlm_acc": 1.0, "query_s": 145.06129598617554, "train_s": 21.995479583740234}
+{"step": 64000, "event": "rrm_update", "labeled": 150, "total": 240, "rrm_acc": 0.9777777777777779, "vlm_acc": 0.9, "query_s": 191.81421995162964, "train_s": 300.4456830024719}
+{"step": 68000, "event": "rrm_update", "labeled": 163, "total": 260, "rrm_acc": 0.9734151329243353, "vlm_acc": 0.8461538461538461, "query_s": 209.7339596748352, "train_s": 1041.79106259346}
+{"step": 72000, "event": "rrm_update", "labeled": 173, "total": 280, "rrm_acc": 0.9749518304431599, "vlm_acc": 0.8, "query_s": 302.0282747745514, "train_s": 740.8005313873291}
+{"step": 76000, "event": "rrm_update", "labeled": 183, "total": 300, "rrm_acc": 0.9799635701275046, "vlm_acc": 0.6, "query_s": 227.5988166332245, "train_s": 15.158084869384766}
+{"step": 80000, "event": "rrm_update", "labeled": 194, "total": 320, "rrm_acc": 0.9776632302405499, "vlm_acc": 0.9090909090909091, "query_s": 206.3116331100464, "train_s": 11.78718876838684}
+{"step": 84000, "event": "rrm_update", "labeled": 206, "total": 340, "rrm_acc": 0.970873786407767, "vlm_acc": 0.8333333333333334, "query_s": 208.64334964752197, "train_s": 76.19875955581665}
+{"step": 88000, "event": "rrm_update", "labeled": 213, "total": 360, "rrm_acc": 0.974960876369327, "vlm_acc": 0.8571428571428571, "query_s": 215.42147159576416, "train_s": 43.815635442733765}
+{"step": 92000, "event": "rrm_update", "labeled": 225, "total": 380, "rrm_acc": 0.9718518518518519, "vlm_acc": 0.8333333333333334, "query_s": 388.2857370376587, "train_s": 23.04834532737732}
+{"step": 96000, "event": "rrm_update", "labeled": 236, "total": 400, "rrm_acc": 0.9703389830508474, "vlm_acc": 0.6363636363636364, "query_s": 127.34717845916748, "train_s": 246.21546936035156}
+{"step": 100000, "event": "rrm_update", "labeled": 242, "total": 420, "rrm_acc": 0.9752066115702479, "vlm_acc": 1.0, "query_s": 100.63961100578308, "train_s": 31.067981958389282}

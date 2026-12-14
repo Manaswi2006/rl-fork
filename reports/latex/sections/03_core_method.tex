@@ -1,0 +1,385 @@
+\section{The CoRe method, step by step}
+\label{sec:core}
+
+Paper: H.~Ni, T.~Lu and Y.~Cai, ``CoRe: Combined Rewards with Vision-Language Model Feedback for Preference-Aligned
+Reinforcement Learning'', ICML 2026 (PMLR 306), arXiv:2607.01721. Code: \url{https://github.com/nihx9919/CoRe}.
+Project page: \url{https://core-2026.github.io/}.
+
+\subsection{The big idea and where it comes from}
+
+The authors start from an observation from cognitive science: when people learn a new task, part of what they need is
+\emph{prior knowledge} that can be stated explicitly (``to open a drawer, pull the handle''), and part must be
+\emph{learned by interacting} (how hard to pull, at what angle). CoRe copies this split for rewards:
+\begin{itemize}
+  \item \textbf{Formal Rewards (FR)}: what can be written down from task knowledge, as code.
+  \item \textbf{Residual Rewards (RR)}: what is hard to write down and must be learned from observation, here from
+  a VLM's judgements of videos.
+\end{itemize}
+The two parts help each other. The code reward gives a reasonable signal from the very first step, so the robot
+produces meaningful behaviour, so the VLM sees informative videos and gives better labels. The labels in turn decide
+which version of the code to keep, and train the residual network that fills in what the code misses.
+
+The paper lists two contributions: the \textbf{Formal Reward Module} (FRM), which designs and improves the code
+reward using VLM preferences, and the \textbf{Residual Reward Module} (RRM), which learns from \emph{video-level}
+preferences together with a VLM estimate of how important each frame is. No human is involved at any point.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, text width=2.35cm, minimum height=1.25cm,
+              inner sep=2pt},
+  frm/.style={box, fill=softblue, draw=inkblue},
+  rrm/.style={box, fill=softorange, draw=inkorange},
+  rl/.style={box, fill=softgreen, draw=inkgreen},
+  arr/.style={-{Stealth[length=2mm]}, thick}, lab/.style={font=\scriptsize, align=center}]
+  % row 1: formal reward module
+  \node[frm] (info)  at (0, 0)    {task text $t_d$, state/action description $t_s$, best code so far, policy feedback};
+  \node[frm] (llm)   at (3.15, 0) {LLM writes $K=4$ candidate reward codes};
+  \node[frm] (align) at (6.3, 0)  {keep the code that agrees with most VLM labels};
+  \node[frm] (fr)    at (9.45, 0) {formal reward $\hat r_{\mathrm{best}}$ (reads the state)};
+  % row 2: residual reward module
+  \node[rrm] (pairs) at (0, -2.7)    {two 20-step clips + start and goal images};
+  \node[rrm] (vlm)   at (3.15, -2.7) {VLM: which clip is closer to done? + frame scores};
+  \node[rrm] (buf)   at (6.3, -2.7)  {preference buffer $\D$: $(\sigma^0,\sigma^1,y,W^0,W^1)$};
+  \node[rrm] (rr)    at (9.45, -2.7) {residual reward $\hat r_\psi$ (image CNN)};
+  % RL loop
+  \node[rl] (sum) at (12.6, -1.35) {total reward $\tfrac12\,\mathrm{FR} + \tfrac12\,\mathrm{RR}$};
+  \node[rl] (sac) at (12.6, -5.1)  {SAC policy $\pi_\theta$ acts in MetaWorld};
+  \node[rl] (rb)  at (6.3, -5.1)   {replay buffer $\B$ (states, actions, images)};
+  \draw[arr] (info) -- (llm);
+  \draw[arr] (llm) -- (align);
+  \draw[arr] (align) -- (fr);
+  \draw[arr] (pairs) -- (vlm);
+  \draw[arr] (vlm) -- (buf);
+  \draw[arr] (buf) -- node[lab, above]{train} (rr);
+  \draw[arr, inkorange] (buf) -- node[lab, right, text=inkorange]{same labels} (align);
+  \draw[arr] (fr.east) -- (sum.north west);
+  \draw[arr] (rr.east) -- (sum.south west);
+  \draw[arr] (sum) -- node[lab, right]{reward} (sac);
+  \draw[arr] (sac) -- node[lab, above]{experience} (rb);
+  \draw[arr] (rb.west) -| node[lab, pos=0.3, above]{sample clip pairs} (pairs.south);
+  \draw[arr, dashed] (sac.south) -- ++(0, -0.55) -| node[lab, pos=0.25, below]{policy feedback (success, reward statistics)}
+        ($(info.west) + (-0.55, 0)$) -- (info.west);
+\end{tikzpicture}
+\caption{CoRe in one picture (our drawing of the paper's Figure~1). Blue: the Formal Reward Module. Orange: the
+Residual Reward Module. Green: the RL loop. The VLM's preference labels are used twice: to train the residual
+network and to choose between reward codes.}
+\label{fig:core-diagram}
+\end{figure}
+
+\subsection{The Formal Reward Module (FRM)}
+\label{sec:frm}
+
+\subsubsection{What goes into the LLM}
+
+At search iteration $n$, the LLM (GPT-4.1 mini in the paper) receives:
+\begin{itemize}
+  \item the \textbf{task description} $t_d$ (Table~\ref{tab:tasks});
+  \item \textbf{task knowledge} $t_s$: a short description of the inputs the reward function may use, called
+  ``Reward Info'' (paper Table 15). For MetaWorld it lists the hand position (3 numbers), the gripper opening (1), the
+  object position (3) and orientation (4), the action (4 numbers), and the target position. \emph{It does not get the
+  environment's source code}, unlike Eureka;
+  \item the \textbf{previous best reward code} $\hat r^{\,n-1}_{\mathrm{best}}$;
+  \item \textbf{policy feedback} $t^{\,n-1}_f$: statistics from training with that code, namely the success of
+  recent episodes and the maximum, mean and minimum of each reward component.
+\end{itemize}
+
+\paragraph{The prompt (paper Table 14, paraphrased).} The LLM is told it is a reward engineer and must write a
+function with the exact signature \texttt{reward\_function(observation, action, target\_pos)} that returns
+(1) the total reward and (2) a dictionary of its components. Rules: use only those three inputs; keep the total in
+$[-1, 1]$; make the total equal to the sum of the components; if a component is transformed (e.g.\ with
+\texttt{np.exp}), give it its own named temperature constant inside the function. In the refinement rounds it also
+gets the policy feedback with three hints: if success is always near zero, rewrite the whole function; if a component
+barely changes, rescale, rewrite or drop it; if one component is much larger than the others, rescale it.
+
+\subsubsection{An example of a formal reward (paper Table 12, Sweep Into)}
+
+The paper shows the code GPT-4.1 mini wrote for Sweep Into. In mathematical form: with hand position $p_h$, cube
+position $p_o$ and hole position $p_g$,
+\begin{align}
+  d_{og} &= \lVert p_o - p_g \rVert_2, \qquad d_{ho} = \lVert p_h - p_o \rVert_2, \\
+  r_{\text{cube\_to\_target}} &= \exp(-d_{og}/0.5) - 0.5, \qquad r_{\text{hand\_to\_cube}} = \exp(-d_{ho}/1.0) - 0.5, \\
+  r_{\mathrm{FR}} &= \operatorname{clip}\big(r_{\text{cube\_to\_target}} + r_{\text{hand\_to\_cube}},\, -1,\, 1\big).
+\end{align}
+\begin{simple}
+Reward the cube for being close to the hole, and the hand for being close to the cube. $\exp(-d/T)$ is 1 when the
+distance $d$ is 0 and decays towards 0 as $d$ grows; the temperature $T$ sets how fast. Subtracting 0.5 centres each
+part around zero.
+\end{simple}
+\begin{example}
+If the cube is 0.10\,m from the hole and the hand 0.05\,m from the cube:
+$r_{\text{cube\_to\_target}} = e^{-0.2} - 0.5 = 0.819 - 0.5 = 0.319$ and
+$r_{\text{hand\_to\_cube}} = e^{-0.05} - 0.5 = 0.951 - 0.5 = 0.451$, so $r_{\mathrm{FR}} = 0.770$. When the cube is in
+the hole and the hand on it, both distances are 0 and $r_{\mathrm{FR}} = 0.5 + 0.5 = 1$, the maximum.
+\end{example}
+
+\subsubsection{Choosing between candidates: the old way (Eureka)}
+
+The LLM produces $K$ candidates $\hat r^{\,n} = [\hat r^{\,n}_1, \dots, \hat r^{\,n}_K]$ ($K = 4$ in the paper).
+Eureka-style methods pick the one whose trained policy completes the task best:
+\begin{equation}
+  \hat r^{\,n}_{\mathrm{best}} = \max_{\hat r^{\,n}_k \in \hat r^{\,n}} F_c\big(\hat r^{\,n}_k\big),
+  \tag{paper Eq.~1}
+\end{equation}
+where $F_c(\hat r^{\,n}_k)$ is the task-completion rate of a policy \emph{trained} with candidate $k$. (The paper
+writes ``max''; it means the candidate that attains the maximum, an $\arg\max$.)
+
+\paragraph{Why that is not enough (paper Figure 2).} Two problems. First, every candidate needs its own training run,
+which is expensive. Second, completion alone can reward the wrong behaviour. In Hammer the LLM writes
+$\text{Reward} = w_1 \cdot \text{Hammer} + w_2 \cdot \text{Nail}$ with four weightings
+$(w_1,w_2) = (0.2,0.8), (0.3,0.7), (0.5,0.5), (0.6,0.4)$, reaching 100\%, 90\%, 80\% and 65\% completion. Eq.~1 picks
+$(0.2, 0.8)$, which mostly rewards the nail going in, and the robot learns to hit the nail with the \emph{handle}.
+
+\subsubsection{Choosing between candidates: CoRe's way (Reward--Preference Alignment)}
+
+CoRe instead picks the candidate that \emph{agrees most with the VLM's preference labels}, which are already sitting
+in the preference buffer $\D$ (collected for the RRM). No extra training is needed. The paper writes
+\begin{align}
+  \hat r^{\,n}_{\mathrm{best}} &= \max_{\hat r^{\,n}_k \in \hat r^{\,n}} F_p\big(\hat r^{\,n}_k, \D\big),
+  \tag{paper Eq.~2}\\
+  F_p\big(\hat r^{\,n}_k, \D\big) &= \E_{(\sigma^0,\sigma^1,y)\sim\D}\Big[\, y(0)\,
+  \I\big(\hat R^{\,n}_k(\sigma^0) > \hat R^{\,n}_k(\sigma^1)\big) + y(1)\,
+  \I\big(\hat R^{\,n}_k(\sigma^1) > \hat R^{\,n}_k(\sigma^0)\big) \Big],
+  \tag{paper Eq.~3}
+\end{align}
+with $\hat R^{\,n}_k(\sigma^i) = \sum_t \hat r^{\,n}_k(s^i_t, a^i_t)$, the total reward candidate $k$ gives to
+segment $\sigma^i$, and $\I(\cdot)$ the indicator (1 if the condition is true, 0 if not).
+
+\begin{simple}
+For each labelled pair, add up the candidate code's reward over each clip. If the clip with the bigger total is the one
+the VLM preferred, the candidate scores a point. $F_p$ is the fraction of points. The candidate with the highest
+fraction wins. In the Hammer example, $(0.6, 0.4)$ is the one whose ranking matches the VLM's (which prefers clips
+where the hammer \emph{head} strikes the nail), so it is chosen.
+\end{simple}
+
+\begin{example}
+Five labelled pairs, two candidates. ``Prefers'' is the VLM label; the columns show which clip each candidate gives the
+larger total reward.
+\begin{center}\small
+\begin{tabular}{cccc}
+\toprule
+Pair & VLM prefers & Candidate A ranks higher & Candidate B ranks higher \\
+\midrule
+1 & $\sigma^1$ & $\sigma^1$ \checkmark & $\sigma^1$ \checkmark \\
+2 & $\sigma^0$ & $\sigma^1$ $\times$ & $\sigma^0$ \checkmark \\
+3 & $\sigma^1$ & $\sigma^1$ \checkmark & $\sigma^1$ \checkmark \\
+4 & $\sigma^0$ & $\sigma^0$ \checkmark & $\sigma^0$ \checkmark \\
+5 & $\sigma^1$ & $\sigma^0$ $\times$ & $\sigma^1$ \checkmark \\
+\bottomrule
+\end{tabular}
+\end{center}
+$F_p(A) = 3/5 = 0.6$ and $F_p(B) = 5/5 = 1.0$, so B is chosen. A ``no preference'' label $y = (0.5, 0.5)$ would give
+every candidate 0.5 points, so it cannot change the ranking.
+\end{example}
+
+The paper claims three benefits: the code improves gradually while staying aligned with preferences; each candidate is
+checked in seconds instead of a training run; and the code's objective stays consistent with the residual reward,
+which keeps training stable.
+
+\subsubsection{When the FRM runs}
+
+\begin{itemize}
+  \item \textbf{Before training}, an initial code is found with the old completion-based search (Eq.~1). In the
+  released code, these initial reward files are pre-generated and shipped with the repository
+  (\texttt{envs/frm\_code/metaworld\_<task>\_frm.py}); a normal run loads them instead of calling the LLM.
+  \item \textbf{During training}, every $M = 25{,}000$ steps the LLM writes 4 new candidates from the best code and
+  the policy feedback, Eq.~2 picks one, and \emph{the whole replay buffer is relabelled} with it.
+  \item The paper says ``five reward searches'' in total. The ablation (Table~\ref{tab:paper-ablation}) names the
+  stages FRM$^0$ (the initial code) to FRM$^4$ (after the 4th alignment). In the code the alignments happen at 25k,
+  50k, 75k and 100k steps, then stop.
+\end{itemize}
+\begin{ournote}{Note}
+In the code a new candidate replaces the current best only if it agrees with \emph{more} labels than the current code
+does; otherwise the old code is kept. The paper does not say whether the previous best is among the compared
+candidates.
+\end{ournote}
+
+\subsection{The Residual Reward Module (RRM)}
+\label{sec:rrm}
+
+\subsubsection{Why videos}
+
+A single image says little about whether the robot is making progress, so image-level labels (RL-VLM-F) are often
+``can't tell''. A long trajectory label is informative but does not say \emph{which} moments were good (the
+\emph{credit-assignment} problem). CoRe asks the VLM about short \textbf{videos} and also asks it to score
+\emph{each frame}, which gives a rough idea of where the progress happened.
+
+\subsubsection{The query}
+
+Segments now carry images: $\sigma = \{(s_k, a_k, I_k), \dots, (s_{k+H}, a_{k+H}, I_{k+H})\}$. Two segments are
+sampled \emph{uniformly at random} from the replay buffer. The VLM receives the task description $l_d$, a
+\textbf{start image} $I_s$ (the task at 0\%), a \textbf{goal image} $I_d$ (the task at 100\%), and the two clips, and
+returns a label:
+\begin{equation}
+  y = F_{\mathrm{VLM}}\big(l_d,\ I_s,\ I_d,\ \{I^i_t\}_{i\in\{0,1\}}\big).
+  \tag{paper Eq.~4}
+\end{equation}
+To save cost each 20-frame clip is \textbf{downsampled to 3 frames} (in the code, frames 0, 10 and 19). So one query
+contains 8 images: start, goal, and $2\times3$ clip frames. This is why the paper's Table~\ref{tab:paper-feedback}
+always has exactly 8 images per label.
+
+\subsubsection{The two-stage prompt (paper Table 13, paraphrased)}
+
+\textbf{Stage 1 (analysis).} The VLM gets the task, the start and goal images, and clips A and B, plus four rules:
+moving away from the start towards the goal counts as progress; a frame that differs from the start image is not worse
+by default; a progress score goes from 0.0 (looks like the start) to 1.0 (looks like the goal), never negative;
+describe only the task's objects. It then answers, for each frame of A and of B, what changed since the start, what
+remains to be done, and a progress value, and finally compares A and B frame by frame.
+
+\textbf{Stage 2 (labelling).} Given its own analysis, it must decide which clip completes the task better, following
+strict rules: prefer the clip whose \emph{last} frame is closer to the goal; do not prefer a clip just because it starts
+at the start image; only how far it gets matters. It may answer $-1$ if both clips are similarly incomplete. Output:
+\begin{center}
+\texttt{\#decision\#: A or B or -1}\quad then\quad \texttt{A: [s1, s2, s3]}\quad \texttt{B: [s1, s2, s3]}
+\end{center}
+This is \emph{chain-of-thought} prompting: the model reasons first, then answers.
+
+\begin{example}[: the paper's Sweep Into answer (Figure 12)]
+In clip A the cube moves from beside the hole, to its edge, into it. In clip B the cube never moves. The VLM answers
+\texttt{decision: A}, with scores \texttt{A: [0.3, 0.6, 1]} and \texttt{B: [0.3, 0.3, 0.3]}.
+\end{example}
+
+\subsubsection{From frame scores to importance weights}
+
+The 3 scores are \textbf{linearly interpolated} back to all 20 frames, then turned into a probability distribution
+with a \textbf{softmax}. The result $W^i = \{w^i_t\}$ is the \emph{importance weight} of each frame of clip $i$: frames
+with higher progress get more weight. Answers of $-1$ (``incomparable'') are dropped and not used to train the RRM.
+Each kept item is stored as $(\sigma^0, \sigma^1, y, W^0, W^1)$ in $\D$.
+
+\begin{example}[: turning {[0.3, 0.6, 1]} into weights]
+The three scores sit at frames 0, 10 and 19. Interpolating gives $0.30, 0.33, 0.36, \dots, 0.57$ for frames 0--9,
+$0.60$ at frame 10, and $0.644, 0.689, \dots, 1.00$ for frames 11--19. The softmax of these 20 numbers gives a weight of
+$0.036$ to frame 0, $0.048$ to frame 10 and $0.072$ to frame 19 (they add up to 1). The last frame matters about twice
+as much as the first. For clip B, all 20 interpolated scores are $0.3$, so every frame gets $1/20 = 0.05$: no frame
+stands out.
+\end{example}
+
+\subsubsection{The training objective}
+
+The residual reward network $\hat r_\psi$ takes \emph{one image} and outputs one number (a 4-layer convolutional
+network with a $\tanh$ output, so the output lies in $(-1, 1)$; 3 copies in an ensemble). It is trained with
+\begin{align}
+  \mathcal{L} &= \mathcal{L}^{\text{Reward}} + \alpha\cdot\mathcal{L}^{KL}, \tag{paper Eq.~5}\\
+  \mathcal{L}^{KL} &= \E_{(\sigma^0,\sigma^1,W^0,W^1)\sim\D}\Big[ D_{KL}\big(W^0 \,\|\, R^0_\psi\big) +
+  D_{KL}\big(W^1 \,\|\, R^1_\psi\big) \Big], \tag{paper Eq.~6}
+\end{align}
+where $R^i_\psi = [\hat r_\psi(I^i_k), \dots, \hat r_\psi(I^i_{k+H})]$ is the list of the network's rewards for the
+frames of clip $i$, and $\alpha = 5$ (paper Table 7).
+\begin{itemize}
+  \item $\mathcal{L}^{\text{Reward}}$ is the Bradley--Terry cross-entropy of Equation~\eqref{eq:ce}: the network must
+  rank the two clips as the VLM did.
+  \item $\mathcal{L}^{KL}$ asks that the \emph{shape} of the network's rewards along each clip follow the VLM's
+  importance weights: high reward where the VLM saw progress.
+\end{itemize}
+\begin{ournote}{How the code makes $R_\psi$ a distribution}
+The KL divergence (Equation~\eqref{eq:kl}) needs two probability distributions, but $R^i_\psi$ is a list of raw
+rewards. The paper does not say how it is normalised. CoRe's code applies a softmax over the 20 frames:
+$Q_t = \operatorname{softmax}(R^i_\psi)_t$, $P_t = \operatorname{softmax}(\text{interpolated scores})_t$, and
+computes $\sum_t P_t \log(P_t/Q_t)$, i.e.\ exactly $D_{KL}(W^i\,\|\,\operatorname{softmax}(R^i_\psi))$.
+\end{ournote}
+\begin{simple}
+The first part of the loss says ``get the winner right''. The second part says ``and put the reward where the
+progress actually happened, not just anywhere in the clip''. The second part is only a soft hint (a prior): the
+paper measured that the VLM's frame scores correlate only moderately with true progress (Spearman $\rho = 0.48$), so
+using them directly as rewards would be too noisy.
+\end{simple}
+
+Other RRM settings (paper Appendix B.1 and Table 7): Adam optimiser, learning rate $3\times10^{-4}$, batch size 32,
+uniform query sampling, at most 500 labels per run, 20 pairs per labelling session, one session every $N = 4{,}000$
+steps. In the code each session trains the ensemble for up to 10 epochs (stopping early above 97\% training accuracy),
+then relabels the whole replay buffer.
+
+\subsection{Combining the two rewards}
+
+The paper clips each part to $[-0.5, 0.5]$ and adds them. CoRe's code writes the same thing as a weighted average with
+weight $\beta = 0.5$:
+\begin{equation}
+  r_t = (1-\beta)\cdot\operatorname{clip}\big(r_{\mathrm{FR}}(s_t,a_t),\,-1,\,1\big) + \beta\cdot \hat r_\psi(I_t),
+  \qquad \beta = 0.5 .
+  \label{eq:combine}
+\end{equation}
+Because $r_{\mathrm{FR}}$ is clipped to $[-1,1]$ and $\hat r_\psi$ (tanh) lies in $(-1,1)$, each half lies in
+$[-0.5, 0.5]$, so this is exactly ``clip each to $[-0.5,0.5]$ and add''. Before the first labels exist (the first
+20{,}000 steps) the code uses $\beta = 0$, i.e.\ the formal reward alone.
+
+\begin{example}
+$r_{\mathrm{FR}} = 0.77$ (the Sweep Into example above) and $\hat r_\psi(I_t) = 0.40$ give
+$r_t = 0.5\times0.77 + 0.5\times0.40 = 0.585$. A badly scaled code output of $3.2$ would first be clipped to $1$, giving
+at most $0.5 + 0.5\times0.40 = 0.70$.
+\end{example}
+
+\textbf{Important design choice:} the \emph{policy} sees the 39-number state, while the \emph{residual reward} sees the
+rendered image. The formal reward reads the state through the code.
+
+\subsection{The whole algorithm (paper Algorithm 1)}
+\label{sec:algo}
+
+\begin{algorithm}[H]
+\caption{CoRe (paper Algorithm 1, cleaned up)}
+\label{alg:core}
+\small
+\begin{algorithmic}[1]
+\Require task description $t_d$; state/action definitions $t_s$; start image $I_s$; goal image $I_g$
+\State Initialise policy $\pi_\theta$, residual reward $\hat r_\psi$; $\B \gets \emptyset$, $\D \gets \emptyset$;
+       set FRM period $M$, VLM period $N$, queries per session $H$
+\For{each environment step $t$}
+  \State \textit{// policy learning and data collection}
+  \State take $a_t \sim \pi_\theta(a_t\mid s_t)$; observe $s_{t+1}$ and image $I_{t+1}$
+  \State store $(s_t, I_t, a_t, s_{t+1}, I_{t+1}, r_t)$ in $\B$ with $r_t = \rprev(t) + \hat r_\psi(t)$ \Comment{Eq.~\eqref{eq:combine}}
+  \For{each gradient step}
+     \State sample a batch of $B$ transitions from $\B$; update $\pi_\theta$ with SAC (Section~\ref{sec:sac})
+  \EndFor
+  \State \textit{// formal reward updating}
+  \If{$t \bmod M = 0$}
+     \State ask the LLM for candidates $\hat r^{\,n}$ from $t_d$, $t_s$, $\hat r^{\,n-1}_{\mathrm{best}}$, $t^{\,n-1}_f$
+     \State select $\rbest$ with Eq.~2 (Reward--Preference Alignment)
+     \State relabel the whole replay buffer $\B$
+  \EndIf
+  \State \textit{// VLM preferences and residual reward learning}
+  \If{$t \bmod N = 0$}
+     \For{$h = 1$ to $H$}
+        \State sample two segments $(\sigma^0,\sigma^1)$ uniformly from $\B$
+        \State query the VLM (Eq.~4) for $y$ and importance weights $(W^0, W^1)$
+        \State append $(\sigma^0,\sigma^1,y,W^0,W^1)$ to $\D$ \Comment{skip if $y = -1$}
+     \EndFor
+     \For{each gradient step}
+        \State sample a minibatch from $\D$; update $\hat r_\psi$ by minimising Eq.~5
+     \EndFor
+     \State relabel the whole replay buffer $\B$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+\vspace{-6pt}
+{\small (Notation: $\rprev$ is the current best code. The paper's
+version has small typos, e.g.\ misplaced brackets in the stored reward and $\pi_\phi$ for $\pi_\theta$; see
+Appendix~\ref{app:paper-issues}.)}
+
+\subsection{A MetaWorld run on a timeline}
+\label{sec:timeline}
+
+Putting the paper's Table 7 together with the released code, one 500{,}000-step MetaWorld run goes like this:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+Steps & What happens \\
+\midrule
+0--1{,}000 & random actions, to fill the replay buffer (``Random Steps'') \\
+1{,}000--20{,}000 & SAC trains on the \emph{formal reward only} (initial code, $\beta=0$) (``Initialize Formal Reward Steps'' = 19{,}000) \\
+20{,}000 & first VLM session: 20 pairs labelled; RRM trained; buffer relabelled; from now on $\beta = 0.5$. The code also resets the critic here and does 100 extra updates \\
+every 4{,}000 & another session of 20 pairs (24k, 28k, \dots) until 500 pairs have been queried: 25 sessions, the last at 116{,}000 \\
+25k, 50k, 75k, 100k & FRM alignment: 4 new candidates, keep the one that agrees with most labels, relabel the buffer \\
+every 10{,}000 & evaluation: 10 test episodes with the deterministic policy; success rate recorded \\
+116k--500k & no new labels and no new code; SAC keeps training on the final combined reward \\
+\bottomrule
+\end{tabularx}
+\caption{The schedule of one CoRe run on MetaWorld.}
+\label{tab:timeline}
+\end{table}
+
+\begin{simple}
+All the ``AI judging'' happens in the first quarter of training. After about 116{,}000 steps the reward is frozen, and
+the remaining 384{,}000 steps are ordinary SAC on a fixed reward.
+\end{simple}

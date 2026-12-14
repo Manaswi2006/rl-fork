@@ -1,0 +1,6 @@
+runs/stage0/env_dense/hammer_s3 env=metaworld_hammer-v2 seed=3 method=env_dense
+runs/stage0/env_dense/hammer_s4 env=metaworld_hammer-v2 seed=4 method=env_dense
+runs/stage0/env_dense/hammer_s5 env=metaworld_hammer-v2 seed=5 method=env_dense
+runs/stage0/env_sparse/hammer_s3 env=metaworld_hammer-v2 seed=3 method=env_sparse
+runs/stage0/env_sparse/hammer_s4 env=metaworld_hammer-v2 seed=4 method=env_sparse
+runs/stage0/env_sparse/hammer_s5 env=metaworld_hammer-v2 seed=5 method=env_sparse

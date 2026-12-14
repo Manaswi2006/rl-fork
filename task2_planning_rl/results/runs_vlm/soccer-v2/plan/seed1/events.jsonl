@@ -1,0 +1,23 @@
+{"step": 0, "event": "renderer", "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)", "first_frame_ms": 251.06239318847656}
+{"step": 500, "event": "first_success"}
+{"step": 20000, "event": "rrm_update", "labeled": 15, "total": 20, "rrm_acc": 0.9777777777777779, "vlm_acc": 0.6666666666666666, "query_s": 263.46972489356995, "train_s": 2.2009055614471436}
+{"step": 24000, "event": "rrm_update", "labeled": 32, "total": 40, "rrm_acc": 0.9375, "vlm_acc": 0.7058823529411765, "query_s": 207.95622634887695, "train_s": 21.47845196723938}
+{"step": 28000, "event": "rrm_update", "labeled": 43, "total": 60, "rrm_acc": 0.9767441860465116, "vlm_acc": 0.8181818181818182, "query_s": 919.9986772537231, "train_s": 17.144678592681885}
+{"step": 32000, "event": "rrm_update", "labeled": 56, "total": 80, "rrm_acc": 0.9821428571428571, "vlm_acc": 0.6153846153846154, "query_s": 845.0956809520721, "train_s": 15.719417810440063}
+{"step": 36000, "event": "rrm_update", "labeled": 68, "total": 100, "rrm_acc": 0.9705882352941176, "vlm_acc": 0.75, "query_s": 865.2492215633392, "train_s": 13.58871841430664}
+{"step": 40000, "event": "rrm_update", "labeled": 84, "total": 120, "rrm_acc": 0.9801587301587302, "vlm_acc": 0.75, "query_s": 733.6423718929291, "train_s": 27.62273406982422}
+{"step": 44000, "event": "rrm_update", "labeled": 97, "total": 140, "rrm_acc": 0.9725085910652921, "vlm_acc": 0.7692307692307693, "query_s": 162.64798855781555, "train_s": 68.38347601890564}
+{"step": 48000, "event": "rrm_update", "labeled": 110, "total": 160, "rrm_acc": 0.9757575757575759, "vlm_acc": 0.6923076923076923, "query_s": 714.0665121078491, "train_s": 31.516582250595093}
+{"step": 52000, "event": "rrm_update", "labeled": 125, "total": 180, "rrm_acc": 0.9786666666666667, "vlm_acc": 0.6, "query_s": 654.5320267677307, "train_s": 16.108554363250732}
+{"step": 56000, "event": "rrm_update", "labeled": 139, "total": 200, "rrm_acc": 0.9712230215827337, "vlm_acc": 0.6428571428571429, "query_s": 208.23065853118896, "train_s": 38.97843050956726}
+{"step": 60000, "event": "rrm_update", "labeled": 154, "total": 220, "rrm_acc": 0.9740259740259741, "vlm_acc": 0.8, "query_s": 548.2047128677368, "train_s": 31.215410947799683}
+{"step": 64000, "event": "rrm_update", "labeled": 170, "total": 240, "rrm_acc": 0.9803921568627452, "vlm_acc": 0.875, "query_s": 632.7248976230621, "train_s": 35.85786819458008}
+{"step": 68000, "event": "rrm_update", "labeled": 181, "total": 260, "rrm_acc": 0.9779005524861879, "vlm_acc": 0.8181818181818182, "query_s": 501.1863045692444, "train_s": 11.855763912200928}
+{"step": 72000, "event": "rrm_update", "labeled": 195, "total": 280, "rrm_acc": 0.9811965811965813, "vlm_acc": 0.7142857142857143, "query_s": 451.8683843612671, "train_s": 53.44483184814453}
+{"step": 76000, "event": "rrm_update", "labeled": 205, "total": 300, "rrm_acc": 0.9804878048780488, "vlm_acc": 0.6, "query_s": 153.71689891815186, "train_s": 13.01971173286438}
+{"step": 80000, "event": "rrm_update", "labeled": 218, "total": 320, "rrm_acc": 0.9724770642201835, "vlm_acc": 0.7692307692307693, "query_s": 482.8509826660156, "train_s": 27.508067846298218}
+{"step": 84000, "event": "rrm_update", "labeled": 233, "total": 340, "rrm_acc": 0.977110157367668, "vlm_acc": 0.6666666666666666, "query_s": 610.3054935932159, "train_s": 46.73560571670532}
+{"step": 88000, "event": "rrm_update", "labeled": 247, "total": 360, "rrm_acc": 0.9743589743589745, "vlm_acc": 0.8571428571428571, "query_s": 512.7621903419495, "train_s": 16.522764205932617}
+{"step": 92000, "event": "rrm_update", "labeled": 263, "total": 380, "rrm_acc": 0.973384030418251, "vlm_acc": 0.875, "query_s": 559.5939242839813, "train_s": 18.214951515197754}
+{"step": 96000, "event": "rrm_update", "labeled": 277, "total": 400, "rrm_acc": 0.9723225030084236, "vlm_acc": 0.7142857142857143, "query_s": 304.38389825820923, "train_s": 34.935534715652466}
+{"step": 100000, "event": "rrm_update", "labeled": 290, "total": 420, "rrm_acc": 0.9758620689655172, "vlm_acc": 0.8461538461538461, "query_s": 299.1552588939667, "train_s": 59.11103057861328}
