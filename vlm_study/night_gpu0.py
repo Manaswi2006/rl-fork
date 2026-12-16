@@ -1,4 +1,4 @@
-"""Opt-in GPU0-only 128px night queue; no training algorithm changes.
+"""Opt-in parallel 128px night queue; no training algorithm changes.
 
 Run from repository root with the existing RL venv:
   python -B -m vlm_study.night_gpu0 --check
@@ -167,18 +167,19 @@ def backup():
     say("BACKUP VERIFIED",dest,count,"files")
     return dest
 
-def resource_ok():
-    return free_disk()>=FLOOR and ram_gib()>=3 and gpu_free(0)>=1
+def resource_ok(train_gpu):
+    return free_disk()>=FLOOR and ram_gib()>=3 and gpu_free(train_gpu)>=1
 
-def status(e):
+def status(e,train_gpu,workers):
     head,up,pending=validate(e)
     need=backup_size()
     say(f"128px: {48-len(pending)}/48 completed; {len(pending)} pending")
-    say(f"RAM available {ram_gib():.1f} GiB; GPU0 free {gpu_free(0):.1f} GiB; disk free {free_disk():.1f} GiB; backup upper estimate {need:.2f} GiB")
+    say(f"RAM available {ram_gib():.1f} GiB; training GPU{train_gpu} free {gpu_free(train_gpu):.1f} GiB; disk free {free_disk():.1f} GiB; backup upper estimate {need:.2f} GiB")
+    say(f"Requested workers: {workers}; Qwen remains on GPU0; 128px learned methods only")
     if free_disk()<FLOOR+need+1:
         raise RuntimeError("Insufficient backup headroom. Original queue unchanged.")
-    if gpu_free(0)<5:
-        raise RuntimeError("Insufficient GPU0 headroom. Original queue unchanged.")
+    if gpu_free(train_gpu)<5 or ram_gib()<33:
+        raise RuntimeError("Insufficient training GPU/RAM headroom. Original queue unchanged.")
     return head,up,pending
 
 def drain_and_backup(q,e):
@@ -224,12 +225,12 @@ def drain_and_backup(q,e):
             os.kill(q,signal.SIGCONT)
             say("Original scheduler resumed")
 
-def run_workers(e,head,up,pending,server):
+def run_workers(e,head,up,pending,server,train_gpu,workers):
     # Cap per-process PyTorch allocator; exact training configuration stays
     # unchanged. The new cap and hardware are recorded per run.
     e=e.copy()
-    e.update(CUDA_DEVICE_ORDER="PCI_BUS_ID",CUDA_VISIBLE_DEVICES="0",MUJOCO_GL="egl",
-        PYOPENGL_PLATFORM="egl",MUJOCO_EGL_DEVICE_ID="0",OMP_NUM_THREADS="1",
+    e.update(CUDA_DEVICE_ORDER="PCI_BUS_ID",CUDA_VISIBLE_DEVICES=str(train_gpu),MUJOCO_GL="egl",
+        PYOPENGL_PLATFORM="egl",MUJOCO_EGL_DEVICE_ID=str(train_gpu),OMP_NUM_THREADS="1",
         MKL_NUM_THREADS="1",TORCH_NUM_THREADS="1",PYTHONUNBUFFERED="1",
         MPLBACKEND="Agg",RL_CUDA_FRACTION="0.10",RRM_MICROBATCH="2",
         PYTHONDONTWRITEBYTECODE="1")
@@ -237,12 +238,12 @@ def run_workers(e,head,up,pending,server):
         models=json.load(f)
     if e["VLM_MODEL"] not in [x["id"] for x in models["data"]]:
         raise RuntimeError("Wrong model on inference endpoint")
-    max_workers=min(4,int(max(0,ram_gib()-8)//25),int(max(0,gpu_free(0)-3)//3.5))
+    max_workers=min(workers,int(max(0,ram_gib()-8)//25),int(max(0,gpu_free(train_gpu)-3)//3.5))
     if pending and max_workers<1:
         raise RuntimeError("Insufficient resources after Qwen restart")
     manifest=dict(rrm_microbatch="2",rl_cuda_fraction="0.10",suite="resolution",steps=STEPS,
-        jobs=JOBS,gpu=0,vlm_gpu=0,server_models=models,git_commit=head,upstream_commit=up,
-        model_path=e["VLM_SNAPSHOT_PATH"],scheduler="night_gpu0",requested_workers=4,
+        jobs=JOBS,gpu=train_gpu,vlm_gpu=0,server_models=models,git_commit=head,upstream_commit=up,
+        model_path=e["VLM_SNAPSHOT_PATH"],scheduler="night_parallel",requested_workers=workers,
         admitted_workers=max_workers)
     (ROOT/f"queue_night_{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(json.dumps(manifest,indent=2))
     say("NIGHT QUEUE",len(pending),"pending; admitted workers:",max_workers)
@@ -263,10 +264,10 @@ def run_workers(e,head,up,pending,server):
                     say("FAILED",rd,"exit",rc,"; no new launches")
             if not active and (failures or not pending):
                 break
-            if server.poll() is not None or not resource_ok():
+            if server.poll() is not None or not resource_ok(train_gpu):
                 raise RuntimeError("Inference stopped or resource floor crossed")
             if pending and not failures and len(active)<max_workers and time.monotonic()>=next_start:
-                if ram_gib()>=33 and gpu_free(0)>=4:
+                if ram_gib()>=33 and gpu_free(train_gpu)>=4:
                     job=pending.pop(0)
                     m,t,s,z=job
                     rd=rd_for(job)
@@ -314,16 +315,18 @@ def main():
     g=p.add_mutually_exclusive_group(required=True)
     g.add_argument("--check",action="store_true")
     g.add_argument("--switch",action="store_true")
+    p.add_argument("--train-gpu",type=int,choices=[0,1],default=1,help="GPU1 preserves the existing architecture; Qwen always uses GPU0")
+    p.add_argument("--workers",type=int,choices=range(1,5),default=4)
     a=p.parse_args()
     q,v,e,cmd,ve,cwd=locate()
-    status(e)
+    status(e,a.train_gpu,a.workers)
     if a.check:
         say("Preflight passed; no processes changed and no backup created yet.")
         return
     with (STORAGE/"night_handoff.lock").open("a") as handoff:
         fcntl.flock(handoff,fcntl.LOCK_EX|fcntl.LOCK_NB)
         q,v,e,cmd,ve,cwd=locate()
-        status(e)
+        status(e,a.train_gpu,a.workers)
         head,up,pending=drain_and_backup(q,e)
         if not pending:
             say("All 128px runs already complete.")
@@ -355,7 +358,7 @@ def main():
                             time.sleep(5)
                     else:
                         raise RuntimeError("Qwen startup timed out")
-                    run_workers(e,head,up,pending,server)
+                    run_workers(e,head,up,pending,server,a.train_gpu,a.workers)
                 finally:
                     if server.poll() is None:
                         server.terminate()
