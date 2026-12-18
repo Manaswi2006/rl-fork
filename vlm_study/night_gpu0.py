@@ -225,7 +225,7 @@ def drain_and_backup(q,e):
             os.kill(q,signal.SIGCONT)
             say("Original scheduler resumed")
 
-def run_workers(e,head,up,pending,server,train_gpu,workers):
+def run_workers(e,head,up,pending,server,train_gpu,workers,on_done=None):
     # Cap per-process PyTorch allocator; exact training configuration stays
     # unchanged. The new cap and hardware are recorded per run.
     e=e.copy()
@@ -259,6 +259,12 @@ def run_workers(e,head,up,pending,server,train_gpu,workers):
                 del active[proc]
                 if rc==0 and done(rd,job,STEPS):
                     say("DONE",rd)
+                    if on_done is not None:
+                        try:
+                            on_done(rd)
+                        except Exception as exc:
+                            failures.append(str(rd))
+                            say("RESULT BACKUP FAILED",rd,str(exc),"; no new launches; originals retained")
                 else:
                     failures.append(str(rd))
                     say("FAILED",rd,"exit",rc,"; no new launches")
@@ -310,14 +316,209 @@ def run_workers(e,head,up,pending,server,train_gpu,workers):
         raise RuntimeError("Queue stopped after failure: "+", ".join(failures))
     say("128px QUEUE COMPLETE")
 
+def parallel_source():
+    """Locate only our existing GPU1 night scheduler and its own Qwen."""
+    qs=[]
+    for pid in owned():
+        a=argv(pid)
+        if "vlm_study.night_gpu0" in a and "--switch" in a and opt(a,"--train-gpu")=="1":
+            qs.append(pid)
+    if len(qs)!=1:
+        raise RuntimeError(f"Expected one GPU1 parallel --switch scheduler; found {qs}")
+    q=qs[0]
+    if state(q) in (None,"Z","T","t"):
+        raise RuntimeError("GPU1 scheduler is not running normally")
+    servers=[]
+    trainers=[]
+    for pid in children(q):
+        a=argv(pid)
+        if a and Path(a[0]).name=="llama-server" and opt(a,"--port")=="8000":
+            servers.append(pid)
+        if "vlm_study.train" in a:
+            trainers.append(pid)
+    if len(servers)!=1 or not trainers:
+        raise RuntimeError("Need the old scheduler's Qwen and at least one active trainer; retry preflight")
+    v=servers[0]
+    cmd=argv(v)
+    ve=environ(v)
+    if opt(cmd,"-c")!="32768" or opt(cmd,"-np")!="1" or ve.get("CUDA_VISIBLE_DEVICES")!="0":
+        raise RuntimeError("Unexpected Qwen configuration")
+    e=environ(trainers[0])
+    if e.get("CUDA_VISIBLE_DEVICES")!="1" or e.get("VLM_URL")!="http://127.0.0.1:8000/v1" or not e.get("VLM_SNAPSHOT_PATH"):
+        raise RuntimeError("Unexpected active worker configuration")
+    return q,v,e,cmd,ve,os.readlink(f"/proc/{v}/cwd")
+
+def train_path(pid):
+    a=argv(pid)
+    if "vlm_study.train" not in a:
+        return None
+    paths=[Path(x.split("=",1)[1]).resolve() for x in a if x.startswith("run_dir=")]
+    if len(paths)!=1 or paths[0] not in {rd_for(j).resolve() for j in JOBS}:
+        raise RuntimeError(f"Unexpected training child {pid}")
+    return paths[0]
+
+def results_copy(rd,dest):
+    """Copy the quantitative results and logs; large binary originals stay in RUNS."""
+    target=dest/"runs"/rd.relative_to(RUNS)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    part=target.with_name(target.name+".partial")
+    part.mkdir(exist_ok=False)
+    suffixes={".json",".jsonl",".csv",".tsv",".yaml",".yml",".log",".txt"}
+    files=[p for p in rd.rglob("*") if p.is_file() and not p.is_symlink()
+           and (p.name=="DONE" or p.suffix.lower() in suffixes)]
+    if not all(rd/name in files for name in ("DONE","result.json","launch.json","stdout.log")):
+        raise RuntimeError(f"Incomplete result files: {rd}")
+    need=sum(p.stat().st_size for p in files)/2**30
+    if free_disk()<FLOOR+need+0.25:
+        raise RuntimeError("Insufficient disk headroom for result backup")
+    for p in files:
+        other=part/p.relative_to(rd)
+        other.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(p,other)
+        if not filecmp.cmp(p,other,shallow=False):
+            raise RuntimeError(f"Result backup mismatch: {p}")
+    (part/"VERIFIED").write_text(f"{len(files)} result/log files verified; large binary artifacts retained in original run directory\n")
+    part.rename(target)
+    say("RESULT BACKUP VERIFIED",target)
+
+def move_preflight(e,workers):
+    head,up,pending=validate(e)
+    if free_disk()<FLOOR+0.5 or gpu_free(0)<10 or ram_gib()<33:
+        raise RuntimeError("Insufficient disk, GPU0 VRAM or RAM headroom; GPU1 scheduler unchanged")
+    say(f"MOVE PREFLIGHT: {48-len(pending)}/48 verified; GPU0 free {gpu_free(0):.1f} GiB; RAM {ram_gib():.1f} GiB; disk {free_disk():.1f} GiB; requested workers {workers}")
+    return head,up,pending
+
+def move_gpu0(workers,check=False):
+    with (STORAGE/"gpu0_move.lock").open("a") as move_lock:
+        fcntl.flock(move_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        q,v,e,cmd,ve,cwd=parallel_source()
+        move_preflight(e,workers)
+        if check:
+            say("Preflight passed; no processes changed.")
+            return
+        paused=False
+        released=False
+        tracked=set()
+        dest=None
+        try:
+            for pid in children(q):
+                rd=train_path(pid)
+                if rd is not None:
+                    tracked.add(rd)
+            os.kill(q,signal.SIGSTOP)
+            paused=True
+            deadline=time.monotonic()+10
+            while state(q) not in ("T","t"):
+                if not live(q) or time.monotonic()>deadline:
+                    raise RuntimeError("Could not pause GPU1 scheduler")
+                time.sleep(.1)
+            say("GPU1 SCHEDULER PAUSED; active trainers continue",q)
+            while True:
+                if not live(v) or not resource_ok(1):
+                    raise RuntimeError("Original resource floor crossed or Qwen exited")
+                other=[pid for pid in children(q) if pid!=v]
+                for pid in other:
+                    rd=train_path(pid)
+                    if rd is not None:
+                        tracked.add(rd)
+                if not other:
+                    break
+                say("GPU1 DRAIN: waiting for children",other)
+                time.sleep(15)
+            for rd in tracked:
+                job=next(j for j in JOBS if rd_for(j).resolve()==rd)
+                if not done(rd,job,STEPS):
+                    raise RuntimeError(f"GPU1 worker did not finish successfully: {rd}")
+            head,up,pending=validate(e)
+            say("GPU1 ACTIVE WORKERS FINISHED AND VERIFIED",len(tracked))
+            dest=STORAGE/"backups"/time.strftime("gpu0_handoff_%Y%m%d-%H%M%S")
+            dest.mkdir(parents=True,exist_ok=False)
+            for job in JOBS:
+                rd=rd_for(job)
+                if done(rd,job,STEPS):
+                    results_copy(rd,dest)
+            old_log=REPO/"parallel_night.log"
+            if old_log.is_file():
+                shutil.copy2(old_log,dest/old_log.name)
+            (dest/"VERIFIED").write_text("All completed 128px result files/logs verified; full originals retained in runs.\n")
+            say("HANDOFF RESULTS BACKUP VERIFIED",dest)
+            # No living training children remain. The old handler reaps finished
+            # children and shuts down only its own Qwen process.
+            os.kill(q,signal.SIGTERM)
+            os.kill(q,signal.SIGCONT)
+            released=True
+            paused=False
+        finally:
+            if paused and live(q) and state(q) in ("T","t"):
+                os.kill(q,signal.SIGCONT)
+                say("GPU1 scheduler resumed after handoff failure")
+        if not released:
+            raise RuntimeError("GPU1 scheduler not released")
+        with (STORAGE/"night_handoff.lock").open("a") as handoff, (STORAGE/"launcher.lock").open("a") as lock:
+            for _ in range(120):
+                try:
+                    fcntl.flock(handoff,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    if not live(q) and not live(v):
+                        break
+                except BlockingIOError:
+                    pass
+                fcntl.flock(handoff,fcntl.LOCK_UN)
+                fcntl.flock(lock,fcntl.LOCK_UN)
+                time.sleep(1)
+            else:
+                raise RuntimeError("Old scheduler/server still active; no replacement launched")
+            # Ensure there are no orphaned RL workers, even if old scheduler
+            # happened to be paused at a subprocess launch boundary.
+            stray=[pid for pid in owned() if "vlm_study.train" in argv(pid)
+                   and train_path(pid) is not None]
+            if stray:
+                raise RuntimeError(f"Training workers still active: {stray}; no replacement launched")
+            say("GPU1 RELEASED; existing result directories unchanged")
+            head,up,pending=validate(e)
+            if not pending:
+                say("128px QUEUE COMPLETE")
+                return
+            logpath=STORAGE/"logs"/f"llama_gpu0_{time.strftime('%Y%m%d-%H%M%S')}.log"
+            with logpath.open("w") as log:
+                server=subprocess.Popen(cmd,cwd=cwd,env=ve,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+                try:
+                    for _ in range(180):
+                        if server.poll() is not None:
+                            raise RuntimeError(f"Qwen restart failed; see {logpath}")
+                        try:
+                            with urlopen(e["VLM_URL"]+"/models",timeout=3):
+                                break
+                        except OSError:
+                            time.sleep(5)
+                    else:
+                        raise RuntimeError("Qwen startup timed out")
+                    say("GPU0 QWEN READY; starting GPU0 training workers")
+                    run_workers(e,head,up,pending,server,0,workers,lambda rd:results_copy(rd,dest))
+                finally:
+                    if server.poll() is None:
+                        server.terminate()
+                        try:
+                            server.wait(timeout=20)
+                        except subprocess.TimeoutExpired:
+                            server.kill()
+                            server.wait()
+
 def main():
     p=argparse.ArgumentParser()
     g=p.add_mutually_exclusive_group(required=True)
     g.add_argument("--check",action="store_true")
     g.add_argument("--switch",action="store_true")
+    g.add_argument("--check-move",action="store_true")
+    g.add_argument("--move-to-gpu0",action="store_true")
     p.add_argument("--train-gpu",type=int,choices=[0,1],default=1,help="GPU1 preserves the existing architecture; Qwen always uses GPU0")
     p.add_argument("--workers",type=int,choices=range(1,5),default=4)
     a=p.parse_args()
+    if a.check_move or a.move_to_gpu0:
+        if a.train_gpu!=0:
+            p.error("GPU0 handoff requires --train-gpu 0")
+        move_gpu0(a.workers,check=a.check_move)
+        return
     q,v,e,cmd,ve,cwd=locate()
     status(e,a.train_gpu,a.workers)
     if a.check:
